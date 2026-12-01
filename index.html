@@ -219,7 +219,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="pin-logo">Command Center</div>
     <div class="pin-sub">Personal Operations</div>
     <div class="pin-label">Enter your PIN</div>
-    <input type="password" id="pin-input" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="Enter PIN">
+    <input type="password" id="pin-input" maxlength="8" inputmode="numeric" autofocus autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" name="cc-pin-field" data-lpignore="true" data-form-type="other" placeholder="Enter PIN">
     <button class="pin-btn" onclick="submitPin()">Unlock</button>
     <div id="pin-error">Incorrect PIN. Try again.</div>
   </div>
@@ -436,7 +436,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon">⚡</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v17</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v18</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -568,15 +568,32 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 // ── PIN ───────────────────────────────────────────────────────
+function focusPin(){
+  var el=document.getElementById('pin-input');
+  if(!el)return;
+  try{el.focus({preventScroll:true});}catch(e){try{el.focus();}catch(_){}}
+}
 window.addEventListener('DOMContentLoaded',()=>{
   if(sessionStorage.getItem('unlocked')==='1'){initApp();}
-  else{document.getElementById('pin-screen').style.display='flex';document.getElementById('pin-input').focus();}
+  else{
+    document.getElementById('pin-screen').style.display='flex';
+    // Focus reliably: try immediately and again after the browser settles layout /
+    // any password-manager injection, so the FIRST keystroke always registers.
+    focusPin();
+    setTimeout(focusPin,60);
+    setTimeout(focusPin,250);
+    setTimeout(focusPin,600);
+    // If focus was stolen (autofill, etc.), clicking/tapping anywhere on the PIN
+    // screen puts it back on the input.
+    var ps=document.getElementById('pin-screen');
+    if(ps){ps.addEventListener('mousedown',function(ev){ if(ev.target.id!=='pin-input'){ setTimeout(focusPin,0); } });}
+  }
 });
 
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v17';
+const APP_VERSION='v18';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
