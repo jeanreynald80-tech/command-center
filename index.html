@@ -28,7 +28,8 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
 .pin-logo{font-size:11px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#93c5fd;margin-bottom:6px;}
 .pin-sub{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:32px;}
 .pin-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.4);margin-bottom:10px;}
-#pin-input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#fff;font-family:'DM Mono',monospace;font-size:28px;letter-spacing:.4em;text-align:center;padding:14px;outline:none;margin-bottom:14px;}
+#pin-input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#fff;font-family:'DM Mono',monospace;font-size:28px;letter-spacing:.2em;text-align:center;padding:14px;outline:none;margin-bottom:14px;}
+#pin-input::placeholder{color:rgba(255,255,255,.3);font-size:16px;letter-spacing:.05em;}
 #pin-input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.2);}
 .pin-btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:14px;cursor:pointer;transition:background .15s;}
 .pin-btn:hover{background:var(--accent2);}
@@ -218,7 +219,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="pin-logo">Command Center</div>
     <div class="pin-sub">Personal Operations</div>
     <div class="pin-label">Enter your PIN</div>
-    <input type="password" id="pin-input" maxlength="8" inputmode="numeric" placeholder="••••">
+    <input type="password" id="pin-input" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="Enter PIN">
     <button class="pin-btn" onclick="submitPin()">Unlock</button>
     <div id="pin-error">Incorrect PIN. Try again.</div>
   </div>
@@ -435,7 +436,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon">⚡</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v16</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v17</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -575,7 +576,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v16';
+const APP_VERSION='v17';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
