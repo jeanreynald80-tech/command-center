@@ -125,6 +125,9 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
 .tag{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:20px;}
 .t-urgent{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);}
 .t-pending{background:var(--surface2);color:var(--text3);border:1px solid var(--border);}
+.t-low{background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;}
+.t-medium{background:#fffbeb;color:#b45309;border:1px solid #fde68a;}
+.t-high{background:#fff7ed;color:#c2410c;border:1px solid #fdba74;}
 .task-date{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);}
 .bucket-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-radius:8px 8px 0 0;margin-bottom:1px;}
 .bucket-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
@@ -252,7 +255,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
         </select>
       </div>
       <div class="field"><label class="field-lbl">Priority</label>
-        <select class="field-inp" id="tm-tag"><option value="pending">Pending</option><option value="urgent">Urgent</option></select>
+        <select class="field-inp" id="tm-tag"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
       </div>
       <div class="field"><label class="field-lbl">Due date</label><input class="field-inp" id="tm-date" type="date"></div>
       <div class="modal-actions">
@@ -278,9 +281,9 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
         </select>
       </div>
       <div class="field"><label class="field-lbl">Priority</label>
-        <select class="field-inp" id="at-tag"><option value="pending">Pending</option><option value="urgent">Urgent</option></select>
+        <select class="field-inp" id="at-tag"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
       </div>
-      <div class="field"><label class="field-lbl">Due date (optional)</label><input class="field-inp" id="at-date" type="date"></div>
+      <div class="field"><label class="field-lbl">Due date</label><input class="field-inp" id="at-date" type="date" required></div>
       <div class="modal-actions">
         <button class="btn-cancel" onclick="closeAddTask()">Cancel</button>
         <button class="btn-save" onclick="submitTask()">Add task</button>
@@ -436,7 +439,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon">⚡</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v18</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v19</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -593,7 +596,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v18';
+const APP_VERSION='v19';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
@@ -1116,7 +1119,10 @@ function renderTasks(){
 }
 
 function taskRow(t){
-  const tag=t.tag==='urgent'?'<span class="tag t-urgent">Urgent</span>':'<span class="tag t-pending">Pending</span>';
+  const _pl={low:'Low',medium:'Medium',high:'High',urgent:'Urgent'};
+    const _pcls={low:'t-low',medium:'t-medium',high:'t-high',urgent:'t-urgent'};
+    const _pk=_pl[t.tag]?t.tag:(t.tag==='pending'?'medium':'medium');
+    const tag='<span class="tag '+(_pcls[_pk]||'t-medium')+'">'+(_pl[_pk]||'Medium')+'</span>';
   const date=t.date?`<span class="task-date">${t.date}</span>`:'';
   return`<div class="task-row${t.done?' done-row':''}" onclick="openTaskModal('${t.id}')"><div class="check${t.done?' checked':''}" onclick="event.stopPropagation();toggleTask('${t.id}')"></div><div class="task-body"><div class="task-text${t.done?' struck':''}">${t.text}</div><div class="task-meta">${t.done?'':tag}${date}</div></div></div>`;
 }
@@ -1199,7 +1205,7 @@ window.openTaskModal=function(id){
   editingTaskId=id;
   document.getElementById('tm-text').value=t.text||'';
   document.getElementById('tm-cat').value=t.cat||'personal';
-  document.getElementById('tm-tag').value=t.tag||'pending';
+  document.getElementById('tm-tag').value=(t.tag==='pending'||!t.tag)?'medium':t.tag;
   document.getElementById('tm-date').value=dateToISO(t.date||'');
   document.getElementById('task-modal').classList.add('open');
 };
@@ -1225,18 +1231,23 @@ window.markDone=async function(){
   closeTaskModal();
 };
 window.openAddTask=function(){
-  const valid=['vehicles','nila','florida','property','legal','personal'];
+  const valid=['vehicles','nila','florida','property','legal','personal','passport'];
   document.getElementById('at-cat').value=valid.includes(activeTaskCat)?activeTaskCat:'personal';
-  document.getElementById('at-text').value='';document.getElementById('at-tag').value='pending';document.getElementById('at-date').value='';
+  document.getElementById('at-text').value='';document.getElementById('at-tag').value='medium';
+  // Default due date to today
+  var _t=new Date();var _iso=_t.getFullYear()+'-'+String(_t.getMonth()+1).padStart(2,'0')+'-'+String(_t.getDate()).padStart(2,'0');
+  document.getElementById('at-date').value=_iso;
   document.getElementById('add-task-modal').classList.add('open');
   setTimeout(()=>document.getElementById('at-text').focus(),100);
 };
 window.closeAddTask=function(){document.getElementById('add-task-modal').classList.remove('open');};
 window.submitTask=async function(){
-  const text=document.getElementById('at-text').value.trim();if(!text)return;
+  const text=document.getElementById('at-text').value.trim();if(!text){alert('Please enter a description.');return;}
   const cat=document.getElementById('at-cat').value;
   const tag=document.getElementById('at-tag').value;
-  const date=isoToDisplay(document.getElementById('at-date').value);
+  const dateIso=document.getElementById('at-date').value;
+  if(!dateIso){alert('Please select a due date.');return;}
+  const date=isoToDisplay(dateIso);
   const t={text,cat,tag,date,done:false,createdAt:Date.now()};
   if(firebaseReady)await addDoc(tasksCol,t);
   else{tasks.push({...t,id:String(Date.now())});saveLocal();render();}
