@@ -263,7 +263,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
         <button class="btn-cancel" onclick="closeTaskModal()">Cancel</button>
         <button class="btn-save" onclick="saveTask()">Save</button>
       </div>
-      <button class="done-btn" onclick="markDone()">✓ Mark as complete</button>
+      <button class="done-btn" id="tm-done-btn" onclick="toggleDone()">✓ Mark as complete</button>
     </div>
   </div>
 
@@ -439,7 +439,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon">⚡</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v20</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v21</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -597,7 +597,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v20';
+const APP_VERSION='v21';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
@@ -1176,7 +1176,7 @@ function renderTaskCalendar(){
       h+='<div onclick="calPickDay(\''+iso+'\')" style="min-height:84px;border:1px solid '+(isToday?'#2563eb':'var(--border)')+';border-radius:8px;padding:4px 5px;background:'+cellBg+';cursor:pointer;overflow:hidden;opacity:'+(inMonth?'1':'.5')+';">';
       h+='<div style="font-size:11px;font-weight:700;color:'+(isToday?'#2563eb':'var(--text2)')+';margin-bottom:2px;">'+cell.getDate()+'</div>';
       dayTasks.slice(0,3).forEach(function(t){
-        h+='<div style="font-size:9px;line-height:1.25;color:#fff;background:'+priColor(t)+';border-radius:3px;padding:1px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+t.text+'</div>';
+        h+='<div onclick="event.stopPropagation();openTaskModal(\''+t.id+'\')" title="'+String(t.text).replace(/"/g,"")+'" style="font-size:9px;line-height:1.25;color:#fff;background:'+priColor(t)+';border-radius:3px;padding:1px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;">'+t.text+'</div>';
       });
       if(dayTasks.length>3)h+='<div style="font-size:9px;color:var(--text3);font-weight:600;">+'+(dayTasks.length-3)+' more</div>';
       h+='</div>';
@@ -1361,6 +1361,11 @@ window.openTaskModal=function(id){
   document.getElementById('tm-cat').value=t.cat||'personal';
   document.getElementById('tm-tag').value=(t.tag==='pending'||!t.tag)?'medium':t.tag;
   document.getElementById('tm-date').value=t.dateIso||dateToISO(t.date||'');
+  var db2=document.getElementById('tm-done-btn');
+  if(db2){
+    if(t.done){db2.textContent='↺ Reopen task';db2.style.background='var(--surface2)';db2.style.color='var(--text2)';}
+    else{db2.textContent='✓ Mark as complete';db2.style.background='';db2.style.color='';}
+  }
   document.getElementById('task-modal').classList.add('open');
 };
 window.closeTaskModal=function(){document.getElementById('task-modal').classList.remove('open');editingTaskId=null;};
@@ -1372,18 +1377,25 @@ window.saveTask=async function(){
   const date=isoToDisplay(dateIso);
   if(firebaseReady)await updateDoc(doc(db,'tasks',editingTaskId),{text,cat,tag,date,dateIso});
   else{const t=tasks.find(x=>x.id===editingTaskId);if(t)Object.assign(t,{text,cat,tag,date,dateIso});saveLocal();render();}
-  closeTaskModal();
+  window.closeTaskModal();
 };
 window.deleteTask=async function(){
   if(!confirm('Delete this task?'))return;
   if(firebaseReady)await deleteDoc(doc(db,'tasks',editingTaskId));
   else{tasks=tasks.filter(x=>x.id!==editingTaskId);saveLocal();render();}
-  closeTaskModal();
+  window.closeTaskModal();
+};
+window.toggleDone=async function(){
+  const t=tasks.find(x=>x.id===editingTaskId);if(!t){window.closeTaskModal();return;}
+  const nd=!t.done;
+  if(firebaseReady)await updateDoc(doc(db,'tasks',editingTaskId),{done:nd});
+  else{t.done=nd;saveLocal();}
+  window.closeTaskModal();render();
 };
 window.markDone=async function(){
   if(firebaseReady)await updateDoc(doc(db,'tasks',editingTaskId),{done:true});
   else{const t=tasks.find(x=>x.id===editingTaskId);if(t)t.done=true;saveLocal();render();}
-  closeTaskModal();
+  window.closeTaskModal();
 };
 window.openAddTask=function(){
   const valid=['vehicles','nila','florida','property','legal','personal','passport'];
