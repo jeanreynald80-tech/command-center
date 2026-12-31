@@ -504,7 +504,7 @@ body{font-family:'Inter','SF Pro Display',system-ui,-apple-system,sans-serif;-we
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v37</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v38</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -724,9 +724,9 @@ const hpF=(k,q,net,noInc)=>[[k+'Rent','Rent',1],[k+'Tax','Property tax',12],[k+'
 const HP_F=[['Pembroke Pines',hpF('pp',3)],['Colón',hpF('co',1,true,true)],['Lithonia',hpF('li',1)],['Me',[['crPay','My pay if I live in Costa Rica',1],['crLive','My living costs in Costa Rica',1],['flPay','My pay if I live in Florida',1],['flLive','My living costs in Florida',1],['fix','Repairs, all houses',1],['oth','Other cost, not placed yet',12]]]];
 const HP_PER=Object.fromEntries(HP_F.flatMap(g=>g[1]).map(a=>[a[0],a[2]])),HP_W={1:'a month',3:'a quarter',12:'a year'};
 let hpN={},hpBase=null,hpLoaded=false,hpLive='cr',hpRent={pp:false,co:false,li:false},hpUndo=null;const hpT={};
-const hpM=k=>Math.round((+hpN[k]||0)/HP_PER[k]);
+const hpM=k=>Math.round((+hpN[k]||0)/(HP_PER[k]||1));
 function hpCalc(lv,rt){const h={};let tot=0;
-  for(const k in HP_H){const home=HP_HOME[lv]===k,r=!!rt[k]&&!home,x={home,r,rent:r?hpM(k+'Rent'):0,cost:hpM(k+'Tax')+hpM(k+'Ins')+hpM(k+'Hoa')+(r?0:hpM(k+'Wat')+hpM(k+'Ele')+(k==='co'?hpM('coNet'):0)),inc:r?hpM(k+'Inc'):0};x.net=x.rent-x.cost-x.inc;tot+=x.net;h[k]=x;}
+  for(const k in HP_H){const home=HP_HOME[lv]===k,r=!!rt[k]&&!home,x={home,r,rent:r?hpM(k+'Rent'):0,cost:hpM(k+'Tax')+hpM(k+'Ins')+hpM(k+'Hoa')+(r?0:hpM(k+'Wat')+hpM(k+'Ele')+(k==='co'?hpM('coNet'):0)),inc:(r&&k!=='co')?hpM(k+'Inc'):0};x.net=x.rent-x.cost-x.inc;tot+=x.net;h[k]=x;}
   const me={pay:hpM(lv+'Pay'),live:hpM(lv+'Live'),fix:hpM('fix'),oth:hpM('oth')};return{h,me,tot:tot+me.pay-me.live-me.fix-me.oth};}
 const hpUsd=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US'),hpC=v=>v<0?' class="neg"':'';
 function renderHouses(){
@@ -825,7 +825,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v37';
+const APP_VERSION='v38';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
