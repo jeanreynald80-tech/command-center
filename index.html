@@ -465,7 +465,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v24</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v26</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -622,13 +622,17 @@ function ypKeepFocus(fn){
   const k=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.yp:null;fn();
   if(k){const b=[...document.querySelectorAll('.yp [data-yp]')].find(x=>x.dataset.yp===k);if(b)b.focus({preventScroll:true});}
 }
-const ypImportHtml=t=>`<p>${t}</p><div class="yp-row"><label class="yp-b" style="display:inline-flex;align-items:center;">Load my 2027 file<input type="file" id="yp-file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;"></label></div>`;
+const ypImportHtml=t=>`<p>${t}</p><div class="yp-row"><button type="button" class="yp-b" data-yp="load">Load my 2027 file</button></div>`;
+// The file box lives outside the page area: closing the file window gives this window focus,
+// which redraws the page area and would throw away a file box placed inside it.
+const ypFile=document.createElement('input');ypFile.type='file';ypFile.id='yp-file';ypFile.accept='.json,application/json';ypFile.style.display='none';document.body.appendChild(ypFile);
+ypFile.addEventListener('change',()=>{const f=ypFile.files[0];if(f)ypImport(f).finally(()=>{ypFile.value='';});});
 function renderList27(){
   const area=document.getElementById('task-area');
   // Leave an open editor alone when other data arrives or the window regains focus
   const el=document.activeElement;if(ypDraft&&el&&el.closest&&el.closest('.yp-ed')&&/INPUT|TEXTAREA|SELECT/.test(el.tagName))return;
   if(ypErr||!ypLoaded){area.innerHTML=`<div class="yp"><p role="status">${ypErr||'Loading your 2027 list…'}</p></div>`;return;}
-  if(!ypItems.length){area.innerHTML=`<div class="yp"><h2>2027 list</h2>${ypImportHtml('Nothing here yet. Load your 2027 file once, and the list appears on all your devices.')}<p role="status">${yE(ypMsg)}</p></div>`;return;}
+  if(!ypItems.length){area.innerHTML=`<div class="yp"><h2>2027 list</h2>${ypImportHtml('Nothing here yet. Load your 2027 file once, and the list appears on all your devices.')}<p role="status" id="yp-msg">${yE(ypMsg)}</p></div>`;return;}
   const cats=[...new Set(ypItems.map(i=>i.cat))],inC=ypItems.filter(i=>ypCat==='All'||i.cat===ypCat);
   const fits=(i,s)=>s==='All'||(s===YP_ONLY[1]?yRed(i):i.status===s);
   const list=inC.filter(i=>fits(i,ypOnly)||(ypDraft&&ypDraft.id===i.id));
@@ -656,11 +660,12 @@ async function ypSave(){
   if(!ok&&!ypDraft){ypDraft=d;renderList27();ypPaintMsg();}
 }
 async function ypImport(file){
+  ypMsg='Loading your file…';ypPaintMsg();
   let p;try{p=JSON.parse(await file.text());if(p.type!=='command-center-2027'||!Array.isArray(p.items)||!p.house)throw 0;}catch(e){ypMsg='That is not the 2027 file. Nothing was changed.';render();return;}
   // Never overwrite something already in the database
-  const have=new Set((await getDocs(collection(db,'resolutions'))).docs.map(d=>d.id));let k=0;
-  const ok=await ypWrite('',async()=>{for(const i of p.items){const id='r27-'+(+i.n);if(have.has(id))continue;await setDoc(doc(db,'resolutions',id),i);k++;}if(!Object.keys(hpN).length)await setDoc(doc(db,'houseplan','numbers'),{n:p.house.n,base:p.house.n});});
-  ypMsg=ok?k+' items loaded.':'The file did not load completely. Load it again; nothing will be duplicated.';render();
+  let have;try{have=new Set((await getDocs(collection(db,'resolutions'))).docs.map(d=>d.id));}catch(e){console.error(e);ypMsg='Could not reach the database ('+(e.code||'unknown error')+'). Nothing was changed.';render();return;}let k=0,h=0;
+  const ok=await ypWrite('',async()=>{for(const i of p.items){const id='r27-'+(+i.n);if(have.has(id))continue;await setDoc(doc(db,'resolutions',id),i);k++;}const miss=Object.fromEntries(Object.entries(p.house.n).filter(([q])=>!hpN[q]));h=Object.keys(miss).length;if(h||!hpBase)await setDoc(doc(db,'houseplan','numbers'),{n:miss,base:p.house.n},{merge:true});});
+  ypMsg=ok?k+' items and '+h+' house numbers loaded.':'The file did not load completely. Load it again; nothing will be duplicated.';render();
 }
 
 // House scenarios
@@ -677,7 +682,7 @@ const hpUsd=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US'),hpC=v=>v<0
 function renderHouses(){
   const area=document.getElementById('task-area');
   if(ypErr||!hpLoaded){area.innerHTML=`<div class="yp"><p role="status">${ypErr||'Loading your house numbers…'}</p></div>`;return;}
-  if(!document.getElementById('hp')){area.innerHTML=`<div class="yp" id="hp"><div id="hp-pick"></div><div class="yp-big" aria-live="polite"><span id="hp-word"></span><b id="hp-tot"></b><span id="hp-yr"></span></div>
+  if(!document.getElementById('hp')){area.innerHTML=`<div class="yp" id="hp"><div id="hp-load"></div><div id="hp-pick"></div><div class="yp-big" aria-live="polite"><span id="hp-word"></span><b id="hp-tot"></b><span id="hp-yr"></span></div>
 <h2>Where the money goes each month</h2><table id="hp-bd"></table><p>When a house is rented, the tenant pays its water, electricity and internet. When it is empty, I pay my normal bills.</p>
 <h2>All eight combinations</h2><p>Press any one to see it in detail.</p><div class="yp-two" id="hp-all"></div>
 <h2>Change the numbers</h2><p>Every result updates as you type, and changes are saved. Numbers in red are still missing. Type one, even 0, and it turns black.</p><p role="status" id="hp-msg"></p>
@@ -695,6 +700,7 @@ function hpResults(){
   for(const [k,n,s] of [['pay','My pay',1],['live','My living costs',-1],['fix','Repairs',-1],['oth','Other cost',-1]])if(c.me[k])b+=L(n,'','','',s*c.me[k]);
   $('hp-bd').innerHTML=b+L('Total each month','','','',t);
   $('hp-all').innerHTML=['cr','fl'].map(lv=>{const [a,z]=Object.keys(HP_H).filter(k=>k!==HP_HOME[lv]);return `<div><div class="yp-lbl">I live in ${HP_PLACE[lv]}</div>${[[0,0,'Both empty'],[1,0,`Rent ${HP_H[a]} only`],[0,1,`Rent ${HP_H[z]} only`],[1,1,`Rent ${HP_H[a]} and ${HP_H[z]}`]].map(([x,y,n])=>{const v=hpCalc(lv,{[a]:x,[z]:y}).tot;return `<button type="button" class="yp-b yp-opt" data-yp="pick:${lv}:${a}:${x}:${z}:${y}" aria-pressed="${lv===hpLive&&!!x===hpRent[a]&&!!y===hpRent[z]}"><span>${n}</span><b${hpC(v)}>${v>0?'+':''}${hpUsd(v)}</b></button>`;}).join('')}</div>`;}).join('');
+  const ld=$('hp-load'),need=hpBase?'':'1';if(ld.dataset.on!==need){ld.dataset.on=need;ld.innerHTML=need?ypImportHtml('Your house numbers are not loaded yet. Load your 2027 file to fill them in.'):'';}
   $('hp-reset').innerHTML=(hpBase?yBtn('reset',false,'Go back to the original estimates'):'')+(hpUndo?' '+yBtn('undo',false,'Undo'):'');
   });
   for(const k in HP_PER){const e=$('hp-'+k),v=hpN[k];if(e!==document.activeElement)e.value=v===undefined?'':v;e.parentNode.classList.toggle('miss',v===undefined);}
@@ -708,11 +714,11 @@ document.getElementById('task-area').addEventListener('input',e=>{
   hpT[k]=setTimeout(()=>ypWrite('Saved.',()=>setDoc(doc(db,'houseplan','numbers'),{n:{[k]:v}},{merge:true})),600);
 });
 document.getElementById('task-area').addEventListener('focusout',e=>{const k=e.target.dataset&&e.target.dataset.hp;if(k)e.target.value=hpN[k]===undefined?'':hpN[k];});
-document.getElementById('task-area').addEventListener('change',e=>{if(e.target.id==='yp-file'&&e.target.files[0])ypImport(e.target.files[0]);});
 document.getElementById('task-area').addEventListener('click',e=>{
   const b=e.target.closest('[data-yp]');if(!b)return;const [a,...r]=b.dataset.yp.split(':'),v=r.join(':');
   if(a==='cat'){ypCat=v;renderList27();}else if(a==='only'){ypOnly=v;renderList27();}else if(a==='view'){ypView=v;renderList27();}
   else if(a==='open'){if(ypDraft&&ypDraft.id===v)ypDraft=null;else{const i=ypItems.find(x=>x.id===v);ypDraft={id:v,text:i.text,group:i.group,date:i.date,note:i.note,ask:false};}renderList27();const t=document.getElementById('yp-text');if(t)t.focus();}
+  else if(a==='load')ypFile.click();
   else if(a==='new'){ypDraft={id:'',text:'',cat:ypCat==='All'?ypItems[0].cat:ypCat,group:'No date yet',date:'',note:'',ask:false};renderList27();document.getElementById('yp-text').focus();}
   else if(a==='cancel'){ypDraft=null;renderList27();}else if(a==='save')ypSave();
   else if(a==='mark'){const s=r[0],id=r.slice(1).join(':'),i=ypItems.find(x=>x.id===id);ypWrite('Saved.',()=>updateDoc(doc(db,'resolutions',id),{status:i.status===s?'Open':s}));}
@@ -752,7 +758,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v24';
+const APP_VERSION='v26';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
