@@ -471,7 +471,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v29</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v31</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -512,7 +512,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, collection, getDocs, addDoc, setDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getApps } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, getIdToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const FB = {apiKey:"AIzaSyBJfpYEC2vsShycznUWm-WpqivWqoWBXEw",authDomain:"reynald-tracker.firebaseapp.com",projectId:"reynald-tracker",storageBucket:"reynald-tracker.firebasestorage.app",messagingSenderId:"972889247459",appId:"1:972889247459:web:16544a2da93a1c81103fd6"};
 
@@ -766,16 +766,33 @@ let signMsg='';
 onAuthStateChanged(auth,async user=>{
   if(!user){if(appStarted)location.reload();else showSignIn(signMsg);return;}
   if(appStarted)return;
-  // Ask the database first: an account the rules refuse must never reach the app
-  try{await getDocs(collection(getFirestore(getApps()[0]),'tasks'));}
-  catch(e){if(e.code==='permission-denied'){signMsg='This Google account cannot open the Command Center. Sign in with the owner\'s account.';await signOut(auth);showSignIn(signMsg);return;}}
+  // Make sure the auth token is actually ready before any Firestore read.
+  // A fresh sign-in can fire this callback a moment before the ID token has
+  // propagated; reading too early returns permission-denied even for the owner.
+  try{ await user.getIdToken(true); }catch(_){}
+  // Test read with retries so a transient token delay is never mistaken for
+  // "access denied". Only a persistent permission-denied means the wrong account.
+  var ok=false, lastErr=null;
+  for(var attempt=0; attempt<5; attempt++){
+    try{ await getDocs(collection(getFirestore(getApps()[0]),'tasks')); ok=true; break; }
+    catch(e){ lastErr=e; await new Promise(function(r){setTimeout(r,500);}); }
+  }
+  if(!ok){
+    // Persistent denial after retries => genuinely the wrong account.
+    if(lastErr && lastErr.code==='permission-denied'){
+      signMsg='This Google account cannot open the Command Center. Sign in with the owner\'s account.';
+      await signOut(auth); showSignIn(signMsg); return;
+    }
+    // Any other persistent error: let the app start anyway; the live listeners
+    // will populate once the connection recovers (data is never lost).
+  }
   signMsg='';appStarted=true;document.getElementById('pin-screen').style.display='none';initApp();
 });
 
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v29';
+const APP_VERSION='v31';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
