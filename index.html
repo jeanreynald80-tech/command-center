@@ -471,7 +471,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v32</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v35</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -792,7 +792,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v32';
+const APP_VERSION='v35';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
@@ -882,6 +882,7 @@ async function initApp(){
         localStorage.setItem('passportTasksImported','1');
       }
     }catch(e){ console.warn('passport task import skipped',e); }
+    const FL_SEED=[]; // restored: seed array was removed with Credit Card/Legal Fees cleanup; empty so existing expenses are left untouched
     const[tSnap,eSnap,lSnap]=await Promise.all([getDocs(tasksCol),getDocs(expCol),getDocs(litCol)]);
     if(tSnap.empty){for(const t of TASK_SEED)await addDoc(tasksCol,t);}
     if(lSnap.empty){for(const e of LIT_SEED)await addDoc(litCol,e);}
@@ -905,15 +906,35 @@ async function initApp(){
     // sign-in so saved amounts always load even if a listener missed its first
     // read. This never writes anything — it only reads.
     window.__ccReloadOverrides=async function(){
+      var banner=document.getElementById('cc-diag');
+      if(!banner){ banner=document.createElement('div'); banner.id='cc-diag';
+        banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#0f172a;color:#bfdbfe;font:12px/1.4 monospace;padding:8px 12px;border-top:2px solid #2563eb;max-height:40vh;overflow:auto;white-space:pre-wrap;';
+        document.body.appendChild(banner);
+        var x=document.createElement('button'); x.textContent='\u00d7 close'; x.style.cssText='position:absolute;top:6px;right:10px;background:#1e3a8a;color:#fff;border:0;border-radius:4px;padding:2px 8px;cursor:pointer;';
+        x.onclick=function(){banner.remove();}; banner.appendChild(x);
+      }
+      function log(msg){ var p=document.createElement('div'); p.textContent=msg; banner.appendChild(p); }
       try{
+        log('--- Diagnostic re-fetch at '+new Date().toLocaleTimeString()+' ---');
         var a=await getDocs(amtOvCol); var ao={}; a.docs.forEach(function(d){ao[d.id]=d.data().value;}); billAmountOverrides=ao;
+        log('billoverrides (amounts) loaded: '+a.docs.length+' docs');
+        log('  xfinity-2026-7 = '+(ao['xfinity-2026-7']!==undefined?ao['xfinity-2026-7']:'(MISSING)'));
+        log('  hampton-water-2026-7 = '+(ao['hampton-water-2026-7']!==undefined?ao['hampton-water-2026-7']:'(MISSING)'));
+        var sampleIds=a.docs.slice(0,6).map(function(d){return d.id;}).join(', ');
+        log('  first IDs: '+sampleIds);
         var p=await getDocs(billsCol);  var po={}; p.docs.forEach(function(d){po[d.id]=d.data();});     billsPaid=po;
+        log('billspaid (paid flags) loaded: '+p.docs.length+' docs');
         var dy=await getDocs(dayOvCol); var dmap={}; dy.docs.forEach(function(d){dmap[d.id]=d.data().value;}); billDayOverrides=dmap;
+        log('billdayoverrides loaded: '+dy.docs.length+' docs');
         if(activeTab==='bills')renderBills();else render();
-      }catch(_){ /* listeners will still populate when the connection settles */ }
+        log('>> Re-render done. If July still Pending, the amount IDs above tell us why.');
+      }catch(e){
+        log('ERROR during re-fetch: '+(e&&e.code?e.code:'')+' '+(e&&e.message?e.message:e));
+        log('>> This is the real cause. Read this line to Claude.');
+      }
     };
-    setTimeout(window.__ccReloadOverrides, 1200);
-    setTimeout(window.__ccReloadOverrides, 3500);
+    setTimeout(window.__ccReloadOverrides, 1500);
+    setTimeout(window.__ccReloadOverrides, 4000);
     onSnapshot(dayOvCol,snap=>{billDayOverrides={};snap.docs.forEach(d=>{billDayOverrides[d.id]=d.data().value;});if(activeTab==='bills')renderBills();else render();});
     onSnapshot(billEndsCol,snap=>{billEnds={};snap.docs.forEach(d=>{billEnds[d.id]=d.data();});if(activeTab==='bills')renderBills();else render();});
     onSnapshot(billDeletedCol,snap=>{billDeleted={};snap.docs.forEach(d=>{billDeleted[d.id]=true;});if(activeTab==='bills')renderBills();else render();});
@@ -1218,7 +1239,7 @@ function renderSidebar(){
     subNav.style.display='flex';
     subNav.innerHTML=`<div class="sub-tab${activeExpSec==='florida'?' active':''}" onclick="navTo('expenses','','florida')">Florida <span class="sub-tab-badge">${expenses.length}</span></div><div class="sub-tab${activeExpSec==='lithonia'?' active':''}" onclick="navTo('expenses','','lithonia')">Lithonia <span class="sub-tab-badge">${lithonia.length}</span></div>`;
   }else if(activeTab==='bills'){
-    const PROPS=['All','Hampton','Lithonia','McDonough','Pembroke Pines','Ciudad Colon','Nila','Haiti','Credit Card','Legal Fees'];
+    const PROPS=['All','Hampton','Lithonia','McDonough','Pembroke Pines','Ciudad Colon','Nila','Haiti'];
     subNav.style.display='flex';
     subNav.innerHTML=PROPS.map(p=>{const v=p==='All'?'':p;const act=billsPropFilter===v?' active':'';return '<div class="sub-tab'+act+'" onclick="navToBills(\''+v+'\');">'+p+'</div>';}).join('');
   }else{subNav.style.display='none';}
@@ -1751,8 +1772,8 @@ const REGULAR_BILLS=[
   {key:'apple-icloud',short:'Apple iCloud',property:'Hampton',country:'US',auto:true,card:'American Express',day:15,amounts:[2.99,2.99,2.99,2.99,2.99,2.99,null,null,null,null,null,null]},
   {key:'amazon-prime',short:'Amazon Prime',property:'Hampton',country:'US',auto:true,card:'American Express',day:16,amounts:[16.19,16.99,16.99,16.99,16.99,19.99,null,null,null,null,null,null]},
   {key:'spotify',short:'Spotify',property:'Hampton',country:'US',auto:true,card:'American Express',day:24,amounts:[19.99,19.99,0,19.99,19.99,16.99,null,null,null,null,null,null]},
-  {key:'amex-delta',short:'Amex Delta Payment',property:'Credit Card',country:'US',auto:false,card:'American Express',day:16,amounts:[9200,0,3000,14000,14500,3716.45,null,null,null,null,null,null]},
-  {key:'divorce',short:'Divorce (Amex)',property:'Legal Fees',country:'US',auto:true,card:'American Express',day:4,amounts:[2347.57,6897.01,0,2832.23,4258.91,0,null,null,null,null,null,null]},
+  
+  
   {key:'rankin-loan',short:'Rankin Loan (McDonough)',property:'McDonough',country:'US',auto:true,card:'Truist',day:7,amounts:[1000,1000,1000,1000,727.22,727.22,null,null,null,null,null,null]},
   {key:'cobra-ins',short:'Cobra Insurance',property:'Hampton',country:'US',auto:true,card:'Truist',day:7,amounts:[596.24,654,381.76,381.76,381.76,381.76,null,null,null,null,null,null]},
   {key:'hampton-elec',short:'Hampton Electricity',property:'Hampton',country:'US',auto:true,card:'Truist',day:26,amounts:[131.40,109.89,98.37,107.95,118.55,null,null,null,null,null,null,null]},
@@ -2301,7 +2322,7 @@ function renderBills(){
   else if(billsGroupBy==='property'){
     const byProp={};
     allBills.forEach(b=>{if(!byProp[b.property])byProp[b.property]=[];byProp[b.property].push(b);});
-    const propOrder=['Hampton','Pembroke Pines','Lithonia','McDonough','Nila','Ciudad Colon','Haiti','Credit Card','Legal Fees','Personal'];
+    const propOrder=['Hampton','Pembroke Pines','Lithonia','McDonough','Nila','Ciudad Colon','Haiti','Personal'];
     const ordered=[...propOrder.filter(p=>byProp[p]),...Object.keys(byProp).filter(p=>!propOrder.includes(p))];
     ordered.forEach(prop=>{html+=grpHdr(prop,byProp[prop]);html+=renderGroup(byProp[prop]);});
   }else{
@@ -2561,7 +2582,7 @@ window.generateBillsReport = function() {
   // Property list present in the data
   var propsSet = {};
   for (var mm=1; mm<=12; mm++){ monthBillStats(mm).bills.forEach(function(b){ propsSet[b.property]=1; }); }
-  var PO = ["Hampton","Pembroke Pines","Lithonia","McDonough","Nila","Ciudad Colon","Haiti","Credit Card","Legal Fees","Personal"];
+  var PO = ["Hampton","Pembroke Pines","Lithonia","McDonough","Nila","Ciudad Colon","Haiti","Personal"];
   var propList = PO.filter(function(p){return propsSet[p];});
   Object.keys(propsSet).forEach(function(p){ if(propList.indexOf(p)<0) propList.push(p); });
 
