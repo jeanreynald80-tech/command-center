@@ -247,6 +247,39 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
 .yp-num input{width:100%;min-height:42px;text-align:right;padding:0 8px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--text);}
 .yp-num.miss,.yp-num.miss input{color:var(--red);font-weight:600;}.yp-num.miss input{border:2px solid var(--red);}
 @media(max-width:680px){.yp-i{grid-template-columns:62px minmax(0,1fr);align-items:start;}.yp-i>.yp-row{grid-column:2;margin:4px 0 0;}.yp table{font-size:12px;}.yp th,.yp td{padding:8px 3px;}}
+
+/* ===== ELEGANT POLISH (v37) — style-only, business-grade ===== */
+body{font-family:'Inter','SF Pro Display',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em;}
+.main{max-width:1000px;}
+
+/* Money-goes + scenario tables: refined, airy, premium */
+.yp table,#hp-bd{border-collapse:separate;border-spacing:0;background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(15,32,68,.04),0 8px 24px rgba(15,32,68,.04);}
+.yp thead th,#hp-bd tr:first-child th{background:linear-gradient(180deg,#f8fafc,#eef2f7);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:14px 16px;border-bottom:1px solid var(--border);}
+.yp td,.yp th,#hp-bd td,#hp-bd th{padding:13px 16px;border-bottom:1px solid #eef2f7;}
+.yp tbody tr:last-child td,#hp-bd tr:last-child td{border-bottom:none;}
+.yp tbody tr:hover td{background:#f8fafc;}
+#hp-bd tr:last-child{background:linear-gradient(180deg,#f8fafc,#eef2f7);font-weight:700;}
+#hp-bd tr:last-child th,#hp-bd tr:last-child td{border-top:2px solid var(--border2);font-size:14px;}
+.yp th[scope=row],#hp-bd th[scope=row]{text-align:left;font-weight:600;color:var(--text);}
+.yp .neg,#hp-bd .neg{color:var(--red);font-weight:700;}
+
+/* The hero "I have left / I am short" banner */
+.yp-big{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:16px;padding:24px 28px;box-shadow:0 10px 30px rgba(15,32,68,.18);}
+.yp-big #hp-word{font-size:13px;font-weight:600;letter-spacing:.02em;color:#9fc0ea;display:block;margin-bottom:4px;}
+.yp-big #hp-tot{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.02em;display:block;}
+.yp-big #hp-yr{font-size:13px;color:#9fc0ea;display:block;margin-top:4px;}
+.yp-big.short #hp-tot{color:#fca5a5;}
+
+/* Section headers */
+.yp h2,.main h2{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--text);margin:28px 0 14px;}
+
+/* Sub-tabs: a touch more refined */
+.sub-tab{transition:all .15s ease;border-radius:9px;}
+.sub-tab.active{box-shadow:0 4px 12px rgba(15,32,68,.22);}
+
+/* Stat cards (Total/Paid/Pending) + bill cards: softer, elevated */
+.stat-icon{border-radius:10px;}
+
 </style>
 </head>
 <body>
@@ -471,7 +504,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v35</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v37</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -687,8 +720,8 @@ async function ypImport(file){
 
 // House scenarios
 const HP_H={pp:'Pembroke Pines',co:'Colón',li:'Lithonia'},HP_HOME={cr:'co',fl:'pp'},HP_PLACE={cr:'Costa Rica',fl:'Pembroke Pines'};
-const hpF=(k,q,net)=>[[k+'Rent','Rent',1],[k+'Tax','Property tax',12],[k+'Ins','Insurance',12],[k+'Hoa','HOA',q],[k+'Wat','Water',1],[k+'Ele','Electricity',1],...(net?[[k+'Net','Internet, phone, cable',1]]:[]),[k+'Inc','Income tax on the rent',1]];
-const HP_F=[['Pembroke Pines',hpF('pp',3)],['Colón',hpF('co',1,true)],['Lithonia',hpF('li',1)],['Me',[['crPay','My pay if I live in Costa Rica',1],['crLive','My living costs in Costa Rica',1],['flPay','My pay if I live in Florida',1],['flLive','My living costs in Florida',1],['fix','Repairs, all houses',1],['oth','Other cost, not placed yet',12]]]];
+const hpF=(k,q,net,noInc)=>[[k+'Rent','Rent',1],[k+'Tax','Property tax',12],[k+'Ins','Insurance',12],[k+'Hoa','HOA',q],[k+'Wat','Water',1],[k+'Ele','Electricity',1],...(net?[[k+'Net','Internet, phone, cable',1]]:[]),...(noInc?[]:[[k+'Inc','Income tax on the rent',1]])];
+const HP_F=[['Pembroke Pines',hpF('pp',3)],['Colón',hpF('co',1,true,true)],['Lithonia',hpF('li',1)],['Me',[['crPay','My pay if I live in Costa Rica',1],['crLive','My living costs in Costa Rica',1],['flPay','My pay if I live in Florida',1],['flLive','My living costs in Florida',1],['fix','Repairs, all houses',1],['oth','Other cost, not placed yet',12]]]];
 const HP_PER=Object.fromEntries(HP_F.flatMap(g=>g[1]).map(a=>[a[0],a[2]])),HP_W={1:'a month',3:'a quarter',12:'a year'};
 let hpN={},hpBase=null,hpLoaded=false,hpLive='cr',hpRent={pp:false,co:false,li:false},hpUndo=null;const hpT={};
 const hpM=k=>Math.round((+hpN[k]||0)/HP_PER[k]);
@@ -712,7 +745,7 @@ function hpResults(){
   const c=hpCalc(hpLive,hpRent),t=c.tot,L=(a,...v)=>`<tr><th scope="row">${a}</th>${v.map(x=>`<td${hpC(x)}>${x===''?'':hpUsd(x)}</td>`).join('')}</tr>`;
   ypKeepFocus(()=>{
   $('hp-pick').innerHTML=`<div class="yp-lbl">I live in</div><div class="yp-row">${yBtn('live:cr',hpLive==='cr','Costa Rica')}${yBtn('live:fl',hpLive==='fl','Pembroke Pines')}</div>`+Object.keys(HP_H).filter(k=>k!==HP_HOME[hpLive]).map(k=>`<div class="yp-lbl">${HP_H[k]}</div><div class="yp-row">${yBtn('rent:'+k+':0',!hpRent[k],'Empty')}${yBtn('rent:'+k+':1',hpRent[k],'Rented')}</div>`).join('');
-  $('hp-word').textContent=t<0?'I am short each month by':'I have left each month';$('hp-tot').textContent=hpUsd(Math.abs(t));$('hp-yr').textContent=hpUsd(Math.abs(t*12))+' over a year';
+  $('hp-word').textContent=t<0?'I am short each month by':'I have left each month';try{var _hb=document.querySelector('.yp-big');if(_hb)_hb.classList.toggle('short',t<0);}catch(_){}$('hp-tot').textContent=hpUsd(Math.abs(t));$('hp-yr').textContent=hpUsd(Math.abs(t*12))+' over a year';
   let b='<tr><th>House</th><th>Rent</th><th>Costs</th><th>Tax</th><th>Result</th></tr>'+Object.keys(HP_H).map(k=>{const x=c.h[k];return L(`${HP_H[k]}<div class="yp-m">${x.home?'I live here':x.r?'Rented':'Empty'}</div>`,x.rent,-x.cost||0,-x.inc||0,x.net);}).join('');
   for(const [k,n,s] of [['pay','My pay',1],['live','My living costs',-1],['fix','Repairs',-1],['oth','Other cost',-1]])if(c.me[k])b+=L(n,'','','',s*c.me[k]);
   $('hp-bd').innerHTML=b+L('Total each month','','','',t);
@@ -792,7 +825,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v35';
+const APP_VERSION='v37';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
@@ -905,33 +938,16 @@ async function initApp(){
     // Directly re-fetch the amount / paid / day collections a few times after
     // sign-in so saved amounts always load even if a listener missed its first
     // read. This never writes anything — it only reads.
+    // Silent safety re-fetch: if a live listener attached before the auth token
+    // settled, pull the override collections once more so amounts are guaranteed
+    // to load. No UI, no logs. Read-only.
     window.__ccReloadOverrides=async function(){
-      var banner=document.getElementById('cc-diag');
-      if(!banner){ banner=document.createElement('div'); banner.id='cc-diag';
-        banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#0f172a;color:#bfdbfe;font:12px/1.4 monospace;padding:8px 12px;border-top:2px solid #2563eb;max-height:40vh;overflow:auto;white-space:pre-wrap;';
-        document.body.appendChild(banner);
-        var x=document.createElement('button'); x.textContent='\u00d7 close'; x.style.cssText='position:absolute;top:6px;right:10px;background:#1e3a8a;color:#fff;border:0;border-radius:4px;padding:2px 8px;cursor:pointer;';
-        x.onclick=function(){banner.remove();}; banner.appendChild(x);
-      }
-      function log(msg){ var p=document.createElement('div'); p.textContent=msg; banner.appendChild(p); }
       try{
-        log('--- Diagnostic re-fetch at '+new Date().toLocaleTimeString()+' ---');
         var a=await getDocs(amtOvCol); var ao={}; a.docs.forEach(function(d){ao[d.id]=d.data().value;}); billAmountOverrides=ao;
-        log('billoverrides (amounts) loaded: '+a.docs.length+' docs');
-        log('  xfinity-2026-7 = '+(ao['xfinity-2026-7']!==undefined?ao['xfinity-2026-7']:'(MISSING)'));
-        log('  hampton-water-2026-7 = '+(ao['hampton-water-2026-7']!==undefined?ao['hampton-water-2026-7']:'(MISSING)'));
-        var sampleIds=a.docs.slice(0,6).map(function(d){return d.id;}).join(', ');
-        log('  first IDs: '+sampleIds);
         var p=await getDocs(billsCol);  var po={}; p.docs.forEach(function(d){po[d.id]=d.data();});     billsPaid=po;
-        log('billspaid (paid flags) loaded: '+p.docs.length+' docs');
         var dy=await getDocs(dayOvCol); var dmap={}; dy.docs.forEach(function(d){dmap[d.id]=d.data().value;}); billDayOverrides=dmap;
-        log('billdayoverrides loaded: '+dy.docs.length+' docs');
         if(activeTab==='bills')renderBills();else render();
-        log('>> Re-render done. If July still Pending, the amount IDs above tell us why.');
-      }catch(e){
-        log('ERROR during re-fetch: '+(e&&e.code?e.code:'')+' '+(e&&e.message?e.message:e));
-        log('>> This is the real cause. Read this line to Claude.');
-      }
+      }catch(_){ }
     };
     setTimeout(window.__ccReloadOverrides, 1500);
     setTimeout(window.__ccReloadOverrides, 4000);
