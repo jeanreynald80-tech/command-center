@@ -471,7 +471,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v31</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v32</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -792,7 +792,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v31';
+const APP_VERSION='v32';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
@@ -899,6 +899,21 @@ async function initApp(){
     onSnapshot(customBillsCol,snap=>{customBills=snap.docs.map(d=>({id:d.id,...d.data()}));if(activeTab==='bills')renderBills();else render();});
     onSnapshot(userNotesCol,snap=>{userNotes={};snap.docs.forEach(d=>{userNotes[d.id]=d.data().text;});if(activeTab==='bills')renderBills();});
     onSnapshot(amtOvCol,snap=>{billAmountOverrides={};snap.docs.forEach(d=>{var v=d.data().value;billAmountOverrides[d.id]=v;});if(activeTab==='bills')renderBills();else render();});
+    // BACKSTOP: a live listener can attach a moment before the auth token has
+    // fully propagated and then sit empty (reads denied in that first window).
+    // Directly re-fetch the amount / paid / day collections a few times after
+    // sign-in so saved amounts always load even if a listener missed its first
+    // read. This never writes anything — it only reads.
+    window.__ccReloadOverrides=async function(){
+      try{
+        var a=await getDocs(amtOvCol); var ao={}; a.docs.forEach(function(d){ao[d.id]=d.data().value;}); billAmountOverrides=ao;
+        var p=await getDocs(billsCol);  var po={}; p.docs.forEach(function(d){po[d.id]=d.data();});     billsPaid=po;
+        var dy=await getDocs(dayOvCol); var dmap={}; dy.docs.forEach(function(d){dmap[d.id]=d.data().value;}); billDayOverrides=dmap;
+        if(activeTab==='bills')renderBills();else render();
+      }catch(_){ /* listeners will still populate when the connection settles */ }
+    };
+    setTimeout(window.__ccReloadOverrides, 1200);
+    setTimeout(window.__ccReloadOverrides, 3500);
     onSnapshot(dayOvCol,snap=>{billDayOverrides={};snap.docs.forEach(d=>{billDayOverrides[d.id]=d.data().value;});if(activeTab==='bills')renderBills();else render();});
     onSnapshot(billEndsCol,snap=>{billEnds={};snap.docs.forEach(d=>{billEnds[d.id]=d.data();});if(activeTab==='bills')renderBills();else render();});
     onSnapshot(billDeletedCol,snap=>{billDeleted={};snap.docs.forEach(d=>{billDeleted[d.id]=true;});if(activeTab==='bills')renderBills();else render();});
