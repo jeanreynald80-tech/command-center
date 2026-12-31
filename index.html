@@ -504,7 +504,7 @@ body{font-family:'Inter','SF Pro Display',system-ui,-apple-system,sans-serif;-we
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v38</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v39</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -649,7 +649,18 @@ function ypStart(){
   if(ypStarted)return;ypStarted=true;
   const fail=e=>{console.error('2027 list',e);ypErr='Could not load this from the database. Check the connection, then reload.';ypRefresh();};
   onSnapshot(collection(db,'resolutions'),snap=>{ypItems=snap.docs.map(d=>({n:0,cat:'Personal',sub:'',text:'',group:'No date yet',date:'',status:'Open',ask:false,question:'',note:'',...d.data(),id:d.id})).sort((a,b)=>a.n-b.n);ypLoaded=true;ypErr='';ypRefresh();},fail);
-  onSnapshot(doc(db,'houseplan','numbers'),s=>{const d=s.exists()?s.data():{};hpN=d.n||{};hpBase=d.base||null;hpLoaded=true;ypRefresh();},fail);
+  onSnapshot(doc(db,'houseplan','numbers'),s=>{const d=s.exists()?s.data():{};hpN=d.n||{};hpBase=d.base||null;hpLoaded=true;
+      // ONE-TIME MIGRATION: these fields used to be entered per-year (/12) or per-quarter (/3).
+      // Everything is per-month now, so convert the stored raw values once and save back.
+      try{
+        if(!d.monthlyMigrated){
+          var CONV={ppTax:12,ppIns:12,ppHoa:3,coTax:12,coIns:12,liTax:12,liIns:12,oth:12};
+          var changed={};var any=false;
+          for(var fk in CONV){ if(hpN[fk]!==undefined && hpN[fk]!==null && isFinite(hpN[fk])){ var mv=Math.round((+hpN[fk])/CONV[fk]); hpN[fk]=mv; changed[fk]=mv; any=true; } }
+          setDoc(doc(db,'houseplan','numbers'),{n:changed,monthlyMigrated:true},{merge:true});
+        }
+      }catch(_){}
+      ypRefresh();},fail);
 }
 function ypRefresh(){
   const el=document.activeElement,typing=el&&el.closest&&el.closest('.yp')&&/INPUT|TEXTAREA|SELECT/.test(el.tagName);
@@ -720,8 +731,8 @@ async function ypImport(file){
 
 // House scenarios
 const HP_H={pp:'Pembroke Pines',co:'Colón',li:'Lithonia'},HP_HOME={cr:'co',fl:'pp'},HP_PLACE={cr:'Costa Rica',fl:'Pembroke Pines'};
-const hpF=(k,q,net,noInc)=>[[k+'Rent','Rent',1],[k+'Tax','Property tax',12],[k+'Ins','Insurance',12],[k+'Hoa','HOA',q],[k+'Wat','Water',1],[k+'Ele','Electricity',1],...(net?[[k+'Net','Internet, phone, cable',1]]:[]),...(noInc?[]:[[k+'Inc','Income tax on the rent',1]])];
-const HP_F=[['Pembroke Pines',hpF('pp',3)],['Colón',hpF('co',1,true,true)],['Lithonia',hpF('li',1)],['Me',[['crPay','My pay if I live in Costa Rica',1],['crLive','My living costs in Costa Rica',1],['flPay','My pay if I live in Florida',1],['flLive','My living costs in Florida',1],['fix','Repairs, all houses',1],['oth','Other cost, not placed yet',12]]]];
+const hpF=(k,q,net,noInc)=>[[k+'Rent','Rent',1],[k+'Tax','Property tax',1],[k+'Ins','Insurance',1],[k+'Hoa','HOA',1],[k+'Wat','Water',1],[k+'Ele','Electricity',1],...(net?[[k+'Net','Internet, phone, cable',1]]:[]),...(noInc?[]:[[k+'Inc','Income tax on the rent',1]])];
+const HP_F=[['Pembroke Pines',hpF('pp',3)],['Colón',hpF('co',1,true,true)],['Lithonia',hpF('li',1)],['Me',[['crPay','My pay if I live in Costa Rica',1],['crLive','My living costs in Costa Rica',1],['flPay','My pay if I live in Florida',1],['flLive','My living costs in Florida',1],['fix','Repairs, all houses',1],['oth','Other cost, not placed yet',1]]]];
 const HP_PER=Object.fromEntries(HP_F.flatMap(g=>g[1]).map(a=>[a[0],a[2]])),HP_W={1:'a month',3:'a quarter',12:'a year'};
 let hpN={},hpBase=null,hpLoaded=false,hpLive='cr',hpRent={pp:false,co:false,li:false},hpUndo=null;const hpT={};
 const hpM=k=>Math.round((+hpN[k]||0)/(HP_PER[k]||1));
@@ -825,7 +836,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v38';
+const APP_VERSION='v39';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
