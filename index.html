@@ -220,8 +220,14 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
 .yp-b{font:600 13px 'Inter',system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--border2);background:#fff;color:var(--text2);cursor:pointer;}
 .yp-b[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;}
 .yp-lbl{font-size:12px;font-weight:700;color:var(--text3);}
-.yp-i{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:start;}
-.yp-n{font-size:12px;color:var(--text3);padding-top:3px;}
+.yp-i{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 14px;align-items:center;}
+.yp-cal{width:62px;border:1px solid var(--navy2);border-radius:8px;overflow:hidden;text-align:center;background:#fff;color:var(--navy);cursor:pointer;}
+.yp-cal b{display:block;background:var(--navy2);color:#fff;font-size:13px;font-weight:700;line-height:24px;}
+.yp-cal span{display:block;font-size:13px;font-weight:600;line-height:34px;white-space:nowrap;}.yp-cal span.d{font-size:22px;font-weight:700;}
+.yp-cal.all{border-color:#166534;color:#14532d;}.yp-cal.all b{background:#166534;}
+.yp-cal.none{border-color:var(--text3);color:var(--text2);}.yp-cal.none b{background:var(--text3);}
+.yp-cal.set{border-color:var(--red);color:var(--red);}.yp-cal.set b{background:var(--red);}
+.yp-i.off .yp-cal{border-color:var(--border2);color:var(--text3);}.yp-i.off .yp-cal b{background:var(--text3);}
 .yp-t{font:500 15px/1.45 'Inter',system-ui,sans-serif;text-align:left;background:none;border:0;padding:0;color:var(--text);cursor:pointer;width:100%;}
 .yp-t:hover{text-decoration:underline;}
 .yp-m{font-size:12px;color:var(--text3);margin-top:3px;}
@@ -240,7 +246,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
 .yp-num{display:grid;grid-template-columns:minmax(0,1fr) 108px 66px;gap:8px;align-items:center;font-size:13px;padding:3px 0;}
 .yp-num input{width:100%;min-height:42px;text-align:right;padding:0 8px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--text);}
 .yp-num.miss,.yp-num.miss input{color:var(--red);font-weight:600;}.yp-num.miss input{border:2px solid var(--red);}
-@media(max-width:680px){.yp-i{grid-template-columns:24px minmax(0,1fr);}.yp-i>.yp-row{grid-column:2;margin:4px 0 0;}.yp table{font-size:12px;}.yp th,.yp td{padding:8px 3px;}}
+@media(max-width:680px){.yp-i{grid-template-columns:62px minmax(0,1fr);align-items:start;}.yp-i>.yp-row{grid-column:2;margin:4px 0 0;}.yp table{font-size:12px;}.yp th,.yp td{padding:8px 3px;}}
 </style>
 </head>
 <body>
@@ -465,7 +471,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v26</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v27</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -620,7 +626,7 @@ function ypRefresh(){
 }
 function ypKeepFocus(fn){
   const k=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.yp:null;fn();
-  if(k){const b=[...document.querySelectorAll('.yp [data-yp]')].find(x=>x.dataset.yp===k);if(b)b.focus({preventScroll:true});}
+  if(k){const b=[...document.querySelectorAll('.yp [data-yp]')].find(x=>x.dataset.yp===k&&x.tagName==='BUTTON');if(b)b.focus({preventScroll:true});}
 }
 const ypImportHtml=t=>`<p>${t}</p><div class="yp-row"><button type="button" class="yp-b" data-yp="load">Load my 2027 file</button></div>`;
 // The file box lives outside the page area: closing the file window gives this window focus,
@@ -644,9 +650,20 @@ function renderList27(){
 ${ypDraft&&ypDraft.id===''?`<div class="yp-i">${ypEditor(cats)}</div>`:''}
 ${heads.map(h=>{const q=list.filter(i=>i[key]===h);return q.length?`<h2>${yE(h)}</h2>${q.map(i=>ypRow(i,cats)).join('')}`:'';}).join('')||'<p>No items here.</p>'}</div>`;});
 }
+// Calendar block: month on top; below it the day, the week, or the year
+function ypCal(i){
+  const full=i.date||i.group,m=YP_G.indexOf(i.group)<12;let c='',top,low,big=false,shown=true;
+  if(m){top=i.group.slice(0,3);const day=(i.date||'').match(/^(?:[A-Za-z]+\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*\d{4})?$/),wk=(i.date||'').match(/^(first|second|third|fourth|last) week\b/i);
+    if(day&&+day[1]>=1&&+day[1]<=31){low=+day[1];big=true;}
+    else if(wk)low={first:'1st',second:'2nd',third:'3rd',fourth:'4th',last:'Last'}[wk[1].toLowerCase()]+' week';
+    else{low='2027';shown=!i.date;}}
+  else{shown=!i.date;if(i.group==='All year'){c='all';top='All';low='year';}else if(i.group==='Wish'){c='none';top='Wish';low='Someday';}else{c=yRed(i)?'set':'none';top='Date';low=yRed(i)?'Set it':'None yet';}}
+  return{html:`<div class="yp-cal ${c}" role="img" aria-label="${yE(full)}" title="${yE(full)}" data-yp="${yE('open:'+i.id)}"><b>${top}</b><span${big?' class="d"':''}>${low}</span></div>`,extra:shown?'':' · '+yE(i.date)};
+}
 function ypRow(i,cats){
+  const cal=ypCal(i);
   const open=ypDraft&&ypDraft.id===i.id;
-  return `<div class="yp-i${yRed(i)?' red':i.status!=='Open'?' off':''}"><span class="yp-n">${yE(i.n)}</span><div><button type="button" class="yp-t" data-yp="${yE('open:'+i.id)}" aria-expanded="${!!open}">${yE(i.text)}</button>${yRed(i)?`<p class="yp-ask">Needs an answer: ${yE(i.question||'you marked this to come back to.')}</p>`:''}${i.note?`<p class="yp-note">${yE(i.note)}</p>`:''}<div class="yp-m">${yE(ypView==='cat'?i.sub:i.cat)} · ${yE(i.date||i.group)}</div></div><div class="yp-row">${yBtn('mark:Done:'+i.id,i.status==='Done','Done')}${yBtn('mark:N/A:'+i.id,i.status==='N/A','N/A')}</div>${open?ypEditor(cats):''}</div>`;
+  return `<div class="yp-i${yRed(i)?' red':i.status!=='Open'?' off':''}">${cal.html}<div><button type="button" class="yp-t" data-yp="${yE('open:'+i.id)}" aria-expanded="${!!open}">${yE(i.text)}</button>${yRed(i)?`<p class="yp-ask">Needs an answer: ${yE(i.question||'you marked this to come back to.')}</p>`:''}${i.note?`<p class="yp-note">${yE(i.note)}</p>`:''}<div class="yp-m">No. ${yE(i.n)}${(ypView==='cat'?i.sub:i.cat)?' · '+yE(ypView==='cat'?i.sub:i.cat):''}${cal.extra}</div></div><div class="yp-row">${yBtn('mark:Done:'+i.id,i.status==='Done','Done')}${yBtn('mark:N/A:'+i.id,i.status==='N/A','N/A')}</div>${open?ypEditor(cats):''}</div>`;
 }
 function ypEditor(cats){const d=ypDraft,f=(id,l,x)=>`<div class="field"><label class="field-lbl" for="${id}">${l}</label>${x}</div>`;
   return `<div class="yp-ed">${f('yp-text','Resolution',`<textarea class="field-inp" id="yp-text" data-f="text" rows="2">${yE(d.text)}</textarea>`)}${d.id===''?f('yp-cat','Category',`<select class="field-inp" id="yp-cat" data-f="cat">${cats.map(c=>`<option${c===d.cat?' selected':''}>${yE(c)}</option>`).join('')}</select>`):''}${f('yp-group','Target',`<select class="field-inp" id="yp-group" data-f="group">${YP_G.map(g=>`<option${g===d.group?' selected':''}>${g}</option>`).join('')}</select>`)}${f('yp-date','Exact date, if you have one',`<input class="field-inp" id="yp-date" data-f="date" type="text" placeholder="January 15" value="${yE(d.date)}">`)}${f('yp-note','Notes',`<textarea class="field-inp" id="yp-note" data-f="note" rows="3">${yE(d.note)}</textarea>`)}<label class="yp-ck"><input type="checkbox" id="yp-ask" data-f="ask"${d.ask?' checked':''}>Still needs an answer (keep it red)</label><div class="yp-row"><button type="button" class="btn-save" data-yp="save">Save</button><button type="button" class="btn-cancel" data-yp="cancel">Cancel</button></div></div>`;}
@@ -758,7 +775,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v26';
+const APP_VERSION='v27';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
