@@ -280,6 +280,22 @@ body{font-family:'Inter','SF Pro Display',system-ui,-apple-system,sans-serif;-we
 /* Stat cards (Total/Paid/Pending) + bill cards: softer, elevated */
 .stat-icon{border-radius:10px;}
 
+
+/* ===== v40 additions ===== */
+/* Darker header on the money-goes + scenario tables */
+#hp-bd tr:first-child th{background:var(--navy)!important;color:#fff!important;border-bottom:1px solid var(--navy2)!important;}
+.yp thead th{background:var(--navy)!important;color:#fff!important;}
+/* Months-rented input box */
+.hp-emptyrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.hp-emptylbl{font-size:12px;font-weight:600;color:var(--text2);}
+.hp-emptyinp{width:72px;text-align:center;font-size:15px;font-weight:700;color:var(--text);background:#fff;border:1.5px solid var(--border2);border-radius:8px;padding:8px 6px;outline:none;transition:border-color .15s;}
+.hp-emptyinp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12);}
+.hp-emptyhint{font-size:11px;font-weight:600;color:var(--text3);background:var(--surface2);padding:3px 10px;border-radius:20px;}
+
+
+/* Prominent section headings in House Scenarios */
+.yp h2{font-size:17px!important;font-weight:700;color:var(--navy);padding:10px 0 8px 14px;border-left:4px solid var(--accent);border-radius:0;margin:30px 0 6px;background:linear-gradient(90deg,rgba(37,99,235,.06),transparent);}
+
 </style>
 </head>
 <body>
@@ -504,7 +520,7 @@ body{font-family:'Inter','SF Pro Display',system-ui,-apple-system,sans-serif;-we
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v39</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v40</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -649,7 +665,7 @@ function ypStart(){
   if(ypStarted)return;ypStarted=true;
   const fail=e=>{console.error('2027 list',e);ypErr='Could not load this from the database. Check the connection, then reload.';ypRefresh();};
   onSnapshot(collection(db,'resolutions'),snap=>{ypItems=snap.docs.map(d=>({n:0,cat:'Personal',sub:'',text:'',group:'No date yet',date:'',status:'Open',ask:false,question:'',note:'',...d.data(),id:d.id})).sort((a,b)=>a.n-b.n);ypLoaded=true;ypErr='';ypRefresh();},fail);
-  onSnapshot(doc(db,'houseplan','numbers'),s=>{const d=s.exists()?s.data():{};hpN=d.n||{};hpBase=d.base||null;hpLoaded=true;
+  onSnapshot(doc(db,'houseplan','numbers'),s=>{const d=s.exists()?s.data():{};hpN=d.n||{};hpBase=d.base||null;hpRented={pp:12,co:12,li:12,...(d.rented||{})};hpLoaded=true;
       // ONE-TIME MIGRATION: these fields used to be entered per-year (/12) or per-quarter (/3).
       // Everything is per-month now, so convert the stored raw values once and save back.
       try{
@@ -734,11 +750,28 @@ const HP_H={pp:'Pembroke Pines',co:'Colón',li:'Lithonia'},HP_HOME={cr:'co',fl:'
 const hpF=(k,q,net,noInc)=>[[k+'Rent','Rent',1],[k+'Tax','Property tax',1],[k+'Ins','Insurance',1],[k+'Hoa','HOA',1],[k+'Wat','Water',1],[k+'Ele','Electricity',1],...(net?[[k+'Net','Internet, phone, cable',1]]:[]),...(noInc?[]:[[k+'Inc','Income tax on the rent',1]])];
 const HP_F=[['Pembroke Pines',hpF('pp',3)],['Colón',hpF('co',1,true,true)],['Lithonia',hpF('li',1)],['Me',[['crPay','My pay if I live in Costa Rica',1],['crLive','My living costs in Costa Rica',1],['flPay','My pay if I live in Florida',1],['flLive','My living costs in Florida',1],['fix','Repairs, all houses',1],['oth','Other cost, not placed yet',1]]]];
 const HP_PER=Object.fromEntries(HP_F.flatMap(g=>g[1]).map(a=>[a[0],a[2]])),HP_W={1:'a month',3:'a quarter',12:'a year'};
-let hpN={},hpBase=null,hpLoaded=false,hpLive='cr',hpRent={pp:false,co:false,li:false},hpUndo=null;const hpT={};
+let hpN={},hpBase=null,hpLoaded=false,hpLive='cr',hpRented={pp:12,co:12,li:12},hpUndo=null;const hpT={};
 const hpM=k=>Math.round((+hpN[k]||0)/(HP_PER[k]||1));
-function hpCalc(lv,rt){const h={};let tot=0;
-  for(const k in HP_H){const home=HP_HOME[lv]===k,r=!!rt[k]&&!home,x={home,r,rent:r?hpM(k+'Rent'):0,cost:hpM(k+'Tax')+hpM(k+'Ins')+hpM(k+'Hoa')+(r?0:hpM(k+'Wat')+hpM(k+'Ele')+(k==='co'?hpM('coNet'):0)),inc:(r&&k!=='co')?hpM(k+'Inc'):0};x.net=x.rent-x.cost-x.inc;tot+=x.net;h[k]=x;}
-  const me={pay:hpM(lv+'Pay'),live:hpM(lv+'Live'),fix:hpM('fix'),oth:hpM('oth')};return{h,me,tot:tot+me.pay-me.live-me.fix-me.oth};}
+function hpCalc(lv,rm){const h={};let tot=0;
+  for(const k in HP_H){
+    const home=HP_HOME[lv]===k;
+    // months rented 0..12 (home = you live there = 0 rented months for rental purposes)
+    let rentedMo=home?0:Math.max(0,Math.min(12,(rm[k]===undefined?12:+rm[k])));
+    const emptyMo=12-rentedMo, rf=rentedMo/12, ef=emptyMo/12;
+    // Rent earned only for rented months (0 if you live there)
+    const rent=home?0:Math.round(hpM(k+'Rent')*rf);
+    // Fixed costs apply every month regardless of occupancy
+    const fixedCost=hpM(k+'Tax')+hpM(k+'Ins')+hpM(k+'Hoa');
+    // Owner-paid utilities only during empty months (tenant pays them when rented)
+    const utils=(hpM(k+'Wat')+hpM(k+'Ele')+(k==='co'?hpM('coNet'):0));
+    const ownerUtils=Math.round(utils*ef);
+    const cost=fixedCost+ownerUtils;
+    // Income tax on the rent, proportional to rented months (Colon has none)
+    const inc=(k==='co'||home)?0:Math.round(hpM(k+'Inc')*rf);
+    const x={home,r:rentedMo>0&&!home,emptyMo,rentedMo,rent,cost,inc};
+    x.net=x.rent-x.cost-x.inc;tot+=x.net;h[k]=x;
+  }
+  const meM={pay:hpM(lv+'Pay'),live:hpM(lv+'Live'),fix:hpM('fix'),oth:hpM('oth')};return{h,me:meM,tot:tot+meM.pay-meM.live-meM.fix-meM.oth};}
 const hpUsd=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US'),hpC=v=>v<0?' class="neg"':'';
 function renderHouses(){
   const area=document.getElementById('task-area');
@@ -753,14 +786,14 @@ function renderHouses(){
 }
 function hpResults(){
   const $=i=>document.getElementById(i);if(!$('hp'))return;
-  const c=hpCalc(hpLive,hpRent),t=c.tot,L=(a,...v)=>`<tr><th scope="row">${a}</th>${v.map(x=>`<td${hpC(x)}>${x===''?'':hpUsd(x)}</td>`).join('')}</tr>`;
+  const c=hpCalc(hpLive,hpRented),t=c.tot,L=(a,...v)=>`<tr><th scope="row">${a}</th>${v.map(x=>`<td${hpC(x)}>${x===''?'':hpUsd(x)}</td>`).join('')}</tr>`;
   ypKeepFocus(()=>{
-  $('hp-pick').innerHTML=`<div class="yp-lbl">I live in</div><div class="yp-row">${yBtn('live:cr',hpLive==='cr','Costa Rica')}${yBtn('live:fl',hpLive==='fl','Pembroke Pines')}</div>`+Object.keys(HP_H).filter(k=>k!==HP_HOME[hpLive]).map(k=>`<div class="yp-lbl">${HP_H[k]}</div><div class="yp-row">${yBtn('rent:'+k+':0',!hpRent[k],'Empty')}${yBtn('rent:'+k+':1',hpRent[k],'Rented')}</div>`).join('');
+  $('hp-pick').innerHTML=`<div class="yp-lbl">I live in</div><div class="yp-row">${yBtn('live:cr',hpLive==='cr','Costa Rica')}${yBtn('live:fl',hpLive==='fl','Pembroke Pines')}</div>`+Object.keys(HP_H).filter(k=>k!==HP_HOME[hpLive]).map(k=>`<div class="yp-lbl">${HP_H[k]}</div><div class="yp-row hp-emptyrow"><label class="hp-emptylbl" for="hpem-${k}">Months rented per year</label><input id="hpem-${k}" class="hp-emptyinp" type="number" min="0" max="12" step="1" inputmode="numeric" value="${hpRented[k]===undefined?12:hpRented[k]}" data-hpem="${k}"><span class="hp-emptyhint">${(hpRented[k]===undefined?12:hpRented[k])} rented &middot; ${12-(hpRented[k]===undefined?12:hpRented[k])} empty</span></div>`).join('');
   $('hp-word').textContent=t<0?'I am short each month by':'I have left each month';try{var _hb=document.querySelector('.yp-big');if(_hb)_hb.classList.toggle('short',t<0);}catch(_){}$('hp-tot').textContent=hpUsd(Math.abs(t));$('hp-yr').textContent=hpUsd(Math.abs(t*12))+' over a year';
-  let b='<tr><th>House</th><th>Rent</th><th>Costs</th><th>Tax</th><th>Result</th></tr>'+Object.keys(HP_H).map(k=>{const x=c.h[k];return L(`${HP_H[k]}<div class="yp-m">${x.home?'I live here':x.r?'Rented':'Empty'}</div>`,x.rent,-x.cost||0,-x.inc||0,x.net);}).join('');
+  let b='<tr><th>House</th><th>Rent</th><th>Costs</th><th>Tax</th><th>Result</th></tr>'+Object.keys(HP_H).map(k=>{const x=c.h[k];return L(`${HP_H[k]}<div class="yp-m">${x.home?'I live here':x.rentedMo>=12?'Rented all year':x.rentedMo<=0?'Empty all year':(x.rentedMo+' mo rented · '+x.emptyMo+' mo empty')}</div>`,x.rent,-x.cost||0,-x.inc||0,x.net);}).join('');
   for(const [k,n,s] of [['pay','My pay',1],['live','My living costs',-1],['fix','Repairs',-1],['oth','Other cost',-1]])if(c.me[k])b+=L(n,'','','',s*c.me[k]);
   $('hp-bd').innerHTML=b+L('Total each month','','','',t);
-  $('hp-all').innerHTML=['cr','fl'].map(lv=>{const [a,z]=Object.keys(HP_H).filter(k=>k!==HP_HOME[lv]);return `<div><div class="yp-lbl">I live in ${HP_PLACE[lv]}</div>${[[0,0,'Both empty'],[1,0,`Rent ${HP_H[a]} only`],[0,1,`Rent ${HP_H[z]} only`],[1,1,`Rent ${HP_H[a]} and ${HP_H[z]}`]].map(([x,y,n])=>{const v=hpCalc(lv,{[a]:x,[z]:y}).tot;return `<button type="button" class="yp-b yp-opt" data-yp="pick:${lv}:${a}:${x}:${z}:${y}" aria-pressed="${lv===hpLive&&!!x===hpRent[a]&&!!y===hpRent[z]}"><span>${n}</span><b${hpC(v)}>${v>0?'+':''}${hpUsd(v)}</b></button>`;}).join('')}</div>`;}).join('');
+  $('hp-all').innerHTML=['cr','fl'].map(lv=>{const [a,z]=Object.keys(HP_H).filter(k=>k!==HP_HOME[lv]);return `<div><div class="yp-lbl">I live in ${HP_PLACE[lv]}</div>${[[0,0,'Both empty'],[12,0,`Rent ${HP_H[a]} only`],[0,12,`Rent ${HP_H[z]} only`],[12,12,`Rent ${HP_H[a]} and ${HP_H[z]}`]].map(([x,y,n])=>{const v=hpCalc(lv,{[a]:x,[z]:y}).tot;return `<button type="button" class="yp-b yp-opt" data-yp="pick:${lv}" aria-pressed="${lv===hpLive}"><span>${n}</span><b${hpC(v)}>${v>0?'+':''}${hpUsd(v)}</b></button>`;}).join('')}</div>`;}).join('');
   const ld=$('hp-load'),need=hpBase?'':'1';if(ld.dataset.on!==need){ld.dataset.on=need;ld.innerHTML=need?ypImportHtml('Your house numbers are not loaded yet. Load your 2027 file to fill them in.'):'';}
   $('hp-reset').innerHTML=(hpBase?yBtn('reset',false,'Go back to the original estimates'):'')+(hpUndo?' '+yBtn('undo',false,'Undo'):'');
   });
@@ -768,6 +801,8 @@ function hpResults(){
 }
 const hpSaveAll=n=>ypWrite('Saved.',()=>setDoc(doc(db,'houseplan','numbers'),{n,base:hpBase||n}));
 document.getElementById('task-area').addEventListener('input',e=>{
+  const hpem=e.target.dataset.hpem;
+  if(hpem){var rv=parseInt(e.target.value,10);if(!isFinite(rv))return;rv=Math.max(0,Math.min(12,rv));hpRented={...hpRented,[hpem]:rv};hpResults();clearTimeout(hpT['__r'+hpem]);hpT['__r'+hpem]=setTimeout(()=>ypWrite('Saved.',()=>setDoc(doc(db,'houseplan','numbers'),{rented:{[hpem]:rv}},{merge:true})),600);return;}
   const k=e.target.dataset.hp,f=e.target.dataset.f;
   if(f&&ypDraft){ypDraft[f]=f==='ask'?e.target.checked:e.target.value;return;}
   if(!k)return;const v=parseFloat(e.target.value);if(!isFinite(v)||v<0)return;
@@ -783,8 +818,8 @@ document.getElementById('task-area').addEventListener('click',e=>{
   else if(a==='new'){ypDraft={id:'',text:'',cat:ypCat==='All'?ypItems[0].cat:ypCat,group:'No date yet',date:'',note:'',ask:false};renderList27();document.getElementById('yp-text').focus();}
   else if(a==='cancel'){ypDraft=null;renderList27();}else if(a==='save')ypSave();
   else if(a==='mark'){const s=r[0],id=r.slice(1).join(':'),i=ypItems.find(x=>x.id===id);ypWrite('Saved.',()=>updateDoc(doc(db,'resolutions',id),{status:i.status===s?'Open':s}));}
-  else if(a==='live'){hpLive=v;hpResults();}else if(a==='rent'){hpRent[r[0]]=r[1]==='1';hpResults();}
-  else if(a==='pick'){hpLive=r[0];hpRent[r[1]]=r[2]==='1';hpRent[r[3]]=r[4]==='1';hpResults();}
+  else if(a==='live'){hpLive=v;hpResults();}else if(a==='rent'){/* replaced by months-empty number box */}
+  else if(a==='pick'){hpLive=r[0];hpResults();}
   else if(a==='reset'){for(const k in hpT)clearTimeout(hpT[k]);hpUndo=hpN;hpN={...hpBase};hpResults();hpSaveAll(hpN);}
   else if(a==='undo'){hpN=hpUndo;hpUndo=null;hpResults();hpSaveAll(hpN);}
 });
@@ -836,7 +871,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v39';
+const APP_VERSION='v40';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
