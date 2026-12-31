@@ -413,7 +413,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
       <div class="field"><label class="field-lbl">Property</label>
         <select class="field-inp" id="ab-property" onchange="autoCurrency()">
           <option>Hampton</option><option>Pembroke Pines</option><option>Lithonia</option>
-          <option>McDonough</option><option>Nila</option><option>Ciudad Colon</option><option>Haiti</option><option>Credit Card</option><option>Legal Fees</option>
+          <option>McDonough</option><option>Nila</option><option>Ciudad Colon</option><option>Haiti</option>
         </select>
       </div>
       <div class="field"><label class="field-lbl">Due Day (1-31)</label><input class="field-inp" id="ab-day" type="number" min="1" max="31" placeholder="e.g. 15"></div>
@@ -471,7 +471,7 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--sur
     <div class="app-brand">
       <button class="hamburger" onclick="openDrawer()">☰</button>
       <div class="app-brand-icon" style="color:#fff;font-weight:700;">✓</div>
-      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v28</span>
+      <span class="app-title">Command Center</span><span style="font-size:10px;color:#93c5fd;margin-left:8px;font-weight:600;">v30</span>
     </div>
     <div class="top-right">
       <span class="top-date" id="top-date"></span>
@@ -775,7 +775,7 @@ onAuthStateChanged(auth,async user=>{
 // ── AUTO RE-SYNC & VERSION CHECK (keeps all devices consistent) ──────────────
 // The app version. Bump this string whenever code changes; devices running an
 // older cached copy will detect the mismatch and hard-reload to the newest code.
-const APP_VERSION='v28';
+const APP_VERSION='v30';
 (function(){
   // 1) When the tab becomes visible again (e.g. phone unlocked, app refocused),
   //    re-render so the latest live Firebase data is shown immediately.
@@ -1186,7 +1186,7 @@ function renderSidebar(){
     subNav.style.display='flex';
     subNav.innerHTML=`<div class="sub-tab${activeExpSec==='florida'?' active':''}" onclick="navTo('expenses','','florida')">Florida <span class="sub-tab-badge">${expenses.length}</span></div><div class="sub-tab${activeExpSec==='lithonia'?' active':''}" onclick="navTo('expenses','','lithonia')">Lithonia <span class="sub-tab-badge">${lithonia.length}</span></div>`;
   }else if(activeTab==='bills'){
-    const PROPS=['All','Hampton','Lithonia','McDonough','Pembroke Pines','Ciudad Colon','Nila','Haiti','Credit Card','Legal Fees'];
+    const PROPS=['All','Hampton','Lithonia','McDonough','Pembroke Pines','Ciudad Colon','Nila','Haiti'];
     subNav.style.display='flex';
     subNav.innerHTML=PROPS.map(p=>{const v=p==='All'?'':p;const act=billsPropFilter===v?' active':'';return '<div class="sub-tab'+act+'" onclick="navToBills(\''+v+'\');">'+p+'</div>';}).join('');
   }else{subNav.style.display='none';}
@@ -1719,8 +1719,6 @@ const REGULAR_BILLS=[
   {key:'apple-icloud',short:'Apple iCloud',property:'Hampton',country:'US',auto:true,card:'American Express',day:15,amounts:[2.99,2.99,2.99,2.99,2.99,2.99,null,null,null,null,null,null]},
   {key:'amazon-prime',short:'Amazon Prime',property:'Hampton',country:'US',auto:true,card:'American Express',day:16,amounts:[16.19,16.99,16.99,16.99,16.99,19.99,null,null,null,null,null,null]},
   {key:'spotify',short:'Spotify',property:'Hampton',country:'US',auto:true,card:'American Express',day:24,amounts:[19.99,19.99,0,19.99,19.99,16.99,null,null,null,null,null,null]},
-  {key:'amex-delta',short:'Amex Delta Payment',property:'Credit Card',country:'US',auto:false,card:'American Express',day:16,amounts:[9200,0,3000,14000,14500,3716.45,null,null,null,null,null,null]},
-  {key:'divorce',short:'Divorce (Amex)',property:'Legal Fees',country:'US',auto:true,card:'American Express',day:4,amounts:[2347.57,6897.01,0,2832.23,4258.91,0,null,null,null,null,null,null]},
   {key:'rankin-loan',short:'Rankin Loan (McDonough)',property:'McDonough',country:'US',auto:true,card:'Truist',day:7,amounts:[1000,1000,1000,1000,727.22,727.22,null,null,null,null,null,null]},
   {key:'cobra-ins',short:'Cobra Insurance',property:'Hampton',country:'US',auto:true,card:'Truist',day:7,amounts:[596.24,654,381.76,381.76,381.76,381.76,null,null,null,null,null,null]},
   {key:'hampton-elec',short:'Hampton Electricity',property:'Hampton',country:'US',auto:true,card:'Truist',day:26,amounts:[131.40,109.89,98.37,107.95,118.55,null,null,null,null,null,null,null]},
@@ -2269,7 +2267,7 @@ function renderBills(){
   else if(billsGroupBy==='property'){
     const byProp={};
     allBills.forEach(b=>{if(!byProp[b.property])byProp[b.property]=[];byProp[b.property].push(b);});
-    const propOrder=['Hampton','Pembroke Pines','Lithonia','McDonough','Nila','Ciudad Colon','Haiti','Credit Card','Legal Fees','Personal'];
+    const propOrder=['Hampton','Pembroke Pines','Lithonia','McDonough','Nila','Ciudad Colon','Haiti','Personal'];
     const ordered=[...propOrder.filter(p=>byProp[p]),...Object.keys(byProp).filter(p=>!propOrder.includes(p))];
     ordered.forEach(prop=>{html+=grpHdr(prop,byProp[prop]);html+=renderGroup(byProp[prop]);});
   }else{
@@ -2523,388 +2521,133 @@ window.generateBillsReport = function() {
   var year = new Date().getFullYear();
   var today = new Date();
   var currentMonth = today.getMonth() + 1;
-  var dateStr = today.toLocaleDateString("en-US", {month:"long", day:"numeric", year:"numeric"});
-  var MN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var MN_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var dateStr = today.toLocaleDateString("en-US", {month:"long", day:"numeric", year:"numeric"});
+
+  // Property list present in the data
+  var propsSet = {};
+  for (var mm=1; mm<=12; mm++){ monthBillStats(mm).bills.forEach(function(b){ propsSet[b.property]=1; }); }
   var PO = ["Hampton","Pembroke Pines","Lithonia","McDonough","Nila","Ciudad Colon","Haiti","Personal"];
+  var propList = PO.filter(function(p){return propsSet[p];});
+  Object.keys(propsSet).forEach(function(p){ if(propList.indexOf(p)<0) propList.push(p); });
 
-  function getAmt(bill, month) {
-    var k = bill.key + "-" + year + "-" + month;
-    var ov = billAmountOverrides[k];
-    if (ov !== undefined) return ov;
-    if (bill.btype === "regular") return bill.amounts[month - 1];
-    if (bill.btype === "multi-yearly") {
-      var mm = bill.multiMonths && bill.multiMonths[month];
-      return mm !== undefined ? mm.amount : undefined;
-    }
-    if (bill.btype === "yearly") return bill.month === month ? bill.amount : undefined;
-    return undefined;
+  function usdOf(b){
+    if(b.amount==null) return 0;
+    var hasAmt = b.amount!==null && b.amount!==undefined;
+    if(!hasAmt) return 0;
+    return b.currency==="CRC" ? crcToUSD(parseFloat(b.amount)||0) : (parseFloat(b.amount)||0);
+  }
+  function paidOf(b,m){
+    if(b.btype==="custom") return b.preStart?true:isBillPaid(b.key,m,year);
+    return b.amount!==null && b.amount!==undefined;
   }
 
-  var allDefs = [].concat(
-    REGULAR_BILLS.map(function(b){ return Object.assign({}, b, {btype:"regular"}); }),
-    YEARLY_BILLS.map(function(b){ return Object.assign({}, b); })
-  );
-
-  var rows = allDefs.map(function(b) {
-    var mo = {};
-    for (var m = 1; m <= 12; m++) mo[m] = getAmt(b, m);
-    return Object.assign({}, b, {months: mo});
-  });
-
-  // Deduplicate by property+name
-  var rowMap = {}, rowOrder = [];
-  rows.forEach(function(b) {
-    var dk = b.property + "||" + b.short;
-    if (rowMap[dk]) {
-      for (var m = 1; m <= 12; m++) {
-        if (b.months[m] !== null && b.months[m] !== undefined) rowMap[dk].months[m] = b.months[m];
-      }
-      if (b.dueLabel && !rowMap[dk].dueLabel) rowMap[dk].dueLabel = b.dueLabel;
-    } else { rowMap[dk] = Object.assign({}, b); rowOrder.push(dk); }
-  });
-  rows = rowOrder.map(function(dk){ return rowMap[dk]; });
-
-  function toUSD(b, a) {
-    if (a === null || a === undefined) return 0;
-    return b.currency === "CRC" ? crcToUSD(parseFloat(a)) : (parseFloat(a) || 0);
-  }
-
-  var ytd = rows.reduce(function(s, b) {
-    for (var m = 1; m <= currentMonth; m++) s += toUSD(b, b.months[m]);
-    return s;
-  }, 0);
-
-  var pend = rows.filter(function(b) { var a = b.months[currentMonth]; return a === null || a === undefined; }).length;
-  var ps = {}; rows.forEach(function(b){ ps[b.property] = 1; });
-  var props = PO.filter(function(p){ return ps[p]; }).concat(Object.keys(ps).filter(function(p){ return PO.indexOf(p) === -1; }));
-
-  var mTot = {};
-  for (var m = 1; m <= 12; m++) mTot[m] = rows.reduce(function(s,b){ return s + toUSD(b, b.months[m]); }, 0);
-  var grand = Object.values(mTot).reduce(function(s,v){ return s+v; }, 0);
-
-  // Serialize rows for client
-  var rj = JSON.stringify(rows.map(function(b) {
-    var mo = {}; for (var k in b.months) mo[k] = b.months[k];
-    var bt = b.btype || "yearly";
-    var dl = b.dueLabel || "";
-    if (!dl && bt !== "regular" && b.month) dl = MN[b.month-1] + " " + b.day;
-    return { key:b.key, short:b.short, property:b.property, btype:bt,
-             auto:b.auto, card:b.card||"", currency:b.currency||"", months:mo, dueLabel:dl };
-  }));
-
-  var propOpts = props.map(function(p){ return "<option value=\"" + p + "\">" + p + "</option>"; }).join("");
-
-  // CSS
-  var css = [
-    "*{box-sizing:border-box;margin:0;padding:0;}",
-    "body{font-family:Inter,system-ui,sans-serif;background:#f0f4f8;color:#0f172a;font-size:13px;}",
-    ".top-bar{background:#0f2044;color:#fff;padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.3);}",
-    ".top-title{font-size:14px;font-weight:700;color:#fff;}",
-    ".back-btn{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:7px 16px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}",
-    ".back-btn:hover{background:rgba(255,255,255,.18);}",
-    ".cover{background:#0f2044;color:#fff;padding:28px 32px 32px;border-bottom:4px solid #2563eb;}",
-    ".cover-label{font-size:10px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:#93c5fd;margin-bottom:6px;}",
-    ".cover-title{font-size:28px;font-weight:700;margin-bottom:4px;}",
-    ".cover-sub{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:20px;}",
-    ".cover-stats{display:flex;gap:28px;flex-wrap:wrap;}",
-    ".cs-label{font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:rgba(255,255,255,.35);margin-bottom:4px;}",
-    ".cs-val{font-size:22px;font-weight:700;color:#93c5fd;}",
-    ".cs-sub{font-size:10px;color:rgba(255,255,255,.3);margin-top:2px;}",
-    ".view-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}",
-    ".vb-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;}",
-    ".vbtn{font-size:11px;font-weight:700;padding:7px 16px;border-radius:6px;border:2px solid #e2e8f0;background:#fff;color:#64748b;cursor:pointer;}",
-    ".vbtn.active{border-color:#2563eb;background:#eff6ff;color:#2563eb;}",
-    ".filters{background:#fff;border-bottom:1px solid #cbd5e1;padding:10px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}",
-    ".fg{display:flex;align-items:center;gap:6px;}",
-    ".fl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;}",
-    ".fs{font-size:12px;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;outline:none;background:#fff;}",
-    ".fbtn{font-size:11px;font-weight:700;padding:7px 14px;border-radius:6px;border:none;background:#0f2044;color:#fff;cursor:pointer;}",
-    ".rate{font-size:10px;font-family:monospace;background:#eff6ff;border:1px solid #bfdbfe;border-radius:20px;padding:4px 10px;color:#1d4ed8;margin-left:auto;}",
-    ".body{padding:20px 24px 60px;}",
-    ".stit{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#64748b;margin:14px 0 10px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;}",
-    // ── Matrix (table) view ──
-    ".tw{overflow-x:auto;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.07);}",
-    "table{width:100%;border-collapse:collapse;background:#fff;min-width:1000px;}",
-    "thead tr{background:#0f2044;}",
-    "thead th{padding:9px 6px;font-size:9px;font-weight:700;text-transform:uppercase;color:rgba(255,255,255,.6);text-align:center;white-space:nowrap;}",
-    "thead th:first-child{text-align:left;padding-left:14px;width:210px;color:rgba(255,255,255,.85);}",
-    "thead th.cur{background:#1a3260;color:#93c5fd;}",
-    "thead th.th{background:#1a3260;color:#fff;}",
-    ".pr-row td{background:#1e3a5f;color:#93c5fd;font-size:10px;font-weight:700;text-transform:uppercase;padding:7px 14px;}",
-    ".br{border-bottom:1px solid #f1f5f9;}",
-    ".br:hover{background:#f8fafc;}",
-    ".bn{padding:9px 14px;font-size:12px;font-weight:600;color:#0f172a;line-height:1.4;}",
-    ".bc{font-size:10px;color:#94a3b8;font-weight:400;}",
-    ".due-lbl{font-size:9px;color:#2563eb;font-weight:600;display:block;margin-bottom:1px;}",
-    ".c-paid{padding:8px 5px;text-align:center;font-size:11px;color:#15803d;font-weight:600;background:#f0fdf4;}",
-    ".c-pend{padding:8px 5px;text-align:center;font-size:9px;color:#1d4ed8;font-weight:700;background:#eff6ff;}",
-    ".c-fut{padding:8px 5px;text-align:center;background:#f8fafc;color:#e2e8f0;}",
-    ".c-tot{padding:8px 5px;text-align:center;background:#1a3260;color:#fff;font-weight:700;}",
-    ".tr td{padding:9px 5px;font-size:11px;font-weight:700;text-align:center;background:#0f2044;color:#93c5fd;border-top:2px solid #1e3a5f;}",
-    ".tr td:first-child{text-align:left;padding-left:14px;font-size:10px;text-transform:uppercase;}",
-    ".tc-p{color:#86efac!important;}",".tc-c{color:#bfdbfe!important;}",".tc-f{color:rgba(147,197,253,.3)!important;}",".tc-tot{background:#1a3260!important;color:#fff!important;}",
-    // ── Calendar view ──
-    ".cal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:4px;}",
-    "@media(max-width:700px){.cal-grid{grid-template-columns:1fr 1fr;}}",
-    "@media(max-width:440px){.cal-grid{grid-template-columns:1fr;}}",
-    ".cal-month{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.07);overflow:hidden;}",
-    ".cal-month-hdr{background:#0f2044;color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}",
-    ".cal-month-name{font-size:13px;font-weight:700;color:#fff;}",
-    ".cal-month-tot{font-size:12px;font-weight:700;color:#93c5fd;}",
-    ".cal-month.cur-mo .cal-month-hdr{background:#1a3260;border-left:4px solid #2563eb;}",
-    ".cal-item{padding:8px 12px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}",
-    ".cal-item:last-child{border-bottom:none;}",
-    ".cal-item-name{font-size:12px;font-weight:600;color:#0f172a;line-height:1.3;}",
-    ".cal-item-day{font-size:10px;color:#64748b;margin-top:2px;}",
-    ".cal-item-amt{font-size:12px;font-weight:700;white-space:nowrap;}",
-    ".cal-paid{color:#15803d;}",".cal-pend{color:#1d4ed8;}",".cal-tbd{color:#94a3b8;font-style:italic;}",
-    ".cal-empty{padding:16px 12px;text-align:center;color:#94a3b8;font-size:12px;}",
-    ".by{font-size:8px;font-weight:700;padding:1px 5px;border-radius:20px;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;margin-left:4px;vertical-align:middle;}",
-    ".ba{font-size:8px;font-weight:700;padding:1px 5px;border-radius:20px;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;margin-left:3px;}",
-    ".bm{font-size:8px;font-weight:700;padding:1px 5px;border-radius:20px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;margin-left:3px;}",
-    ".act{text-align:center;padding:18px;background:#fff;border-top:1px solid #e2e8f0;}",
-    ".bp{font-size:11px;font-weight:700;padding:10px 22px;border-radius:6px;border:none;background:#0f2044;color:#fff;cursor:pointer;margin:0 4px;}",
-    ".bc2{font-size:11px;font-weight:700;padding:10px 22px;border-radius:6px;background:#f0f4f8;color:#334155;border:1px solid #cbd5e1;cursor:pointer;margin:0 4px;}",
-    ".foot{text-align:center;padding:14px;font-size:10px;color:#94a3b8;}",
-    "@media print{.top-bar,.view-bar,.filters,.act{display:none!important;}body{background:#fff;}",
-    ".cover,.pr-row,.tr,thead,.cal-month-hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}"
-  ].join("");
-
-  // Month totals footer
-  var tfM = MN.map(function(mn,i){ var mn2=i+1; var c=mn2<currentMonth?"tc-p":mn2===currentMonth?"tc-c":"tc-f"; return "<td class=\""+c+"\">$"+mTot[mn2].toFixed(0)+"</td>"; }).join("");
-  var thM = MN.map(function(mn,i){ var c=(i+1===currentMonth)?" class=\"cur\"":""; return "<th"+c+">"+mn+(i+1===currentMonth?" \u25c4":"")+"</th>"; }).join("");
-
-  // Client JS
-  var clientJs = [
-    "var R=" + rj + ";",
-    "var PO=" + JSON.stringify(PO) + ";",
-    "var CM=" + currentMonth + ";",
-    "var UR=" + usdCRC + ";",
-    "var VIEW='calendar';",
-    "function bu(b,a){if(a==null)return 0;return b.currency==='CRC'?parseFloat(a)/UR:(parseFloat(a)||0);}",
-    "function fmtAmt(b,a){if(a==null)return null;return b.currency==='CRC'?'\u20a1'+Math.round(a).toLocaleString():'$'+parseFloat(a).toFixed(2);}",
-    "function cell(b,m){",
-    "  var a=b.months[m];var iF=m>CM;var iC=m===CM;",
-    "  if(iF){if(a==null)return '<td class=\"c-fut\"></td>';",
-    "    return '<td class=\"c-paid\">'+fmtAmt(b,a)+'</td>';}",
-    "  if(a==null)return '<td class=\"c-pend\">'+(iC?'PENDING':'\u2014')+'</td>';",
-    "  return '<td class=\"c-paid\">'+fmtAmt(b,a)+'</td>';}",
-    "function filtered(){",
-    "  var pr=document.getElementById('fp').value;",
-    "  var it=document.getElementById('fi').value.toLowerCase();",
-    "  var ty=document.getElementById('ft').value;",
-    "  return R.filter(function(b){",
-    "    if(pr&&b.property!==pr)return false;",
-    "    if(it&&b.short.toLowerCase().indexOf(it)===-1)return false;",
-    "    if(ty){if(ty==='yearly'&&b.btype==='regular')return false;if(ty==='regular'&&b.btype!=='regular')return false;}",
-    "    return true;});}",
-    "function renderMatrix(){",
-    "  var f=filtered();",
-    "  f.sort(function(a,b){var pi=(PO.indexOf(a.property)||99)-(PO.indexOf(b.property)||99);return pi||a.short.localeCompare(b.short);});",
-    "  var lp='';var h='';",
-    "  f.forEach(function(b){",
-    "    if(document.getElementById('fp').value===''&&b.property!==lp){lp=b.property;h+='<tr class=\"pr-row\"><td colspan=\"14\">'+b.property+'</td></tr>';}",
-    "    var rt=Object.values(b.months).reduce(function(s,a){return s+bu(b,a);},0);",
-    "    var isAnn=b.btype!=='regular';",
-    "    var tb=isAnn?'<span class=\"by\">ANNUAL</span>':'';",
-    "    var dl=isAnn?'<span class=\"due-lbl\">Due: '+(b.dueLabel||'TBD')+'</span><br>':'';",
-    "    var ab=b.auto===true?'<span class=\"ba\">AUTO</span>':b.auto===false?'<span class=\"bm\">MANUAL</span>':'';",
-    "    h+='<tr class=\"br\"><td class=\"bn\">'+b.short+tb+ab+'<br>'+dl+'<span class=\"bc\">'+b.card+'</span></td>';",
-    "    for(var m=1;m<=12;m++)h+=cell(b,m);",
-    "    h+='<td class=\"c-tot\">$'+rt.toFixed(0)+'</td></tr>';});",
-    "  if(!h)h='<tr><td colspan=\"14\" style=\"padding:16px;text-align:center;color:#6b7280;\">No bills match.</td></tr>';",
-    "  document.getElementById('tb').innerHTML=h;",
-    "  document.getElementById('matrix-view').style.display='block';",
-    "  document.getElementById('calendar-view').style.display='none';}",
-    "function renderCalendar(){",
-    "  var f=filtered();",
-    "  var MNF=['" + MN_FULL.join("','") + "'];",
-    "  var h='<div class=\"cal-grid\">';",
-    "  for(var m=1;m<=12;m++){",
-    "    var isCur=m===CM;var isFut=m>CM;",
-    "    var mBills=f.filter(function(b){var a=b.months[m];return a!==undefined;});",
-    "    var mTot=mBills.reduce(function(s,b){return s+bu(b,b.months[m]);},0);",
-    "    h+='<div class=\"cal-month'+(isCur?' cur-mo':'')+'\"><div class=\"cal-month-hdr\">';",
-    "    h+='<span class=\"cal-month-name\">'+MNF[m-1]+(isCur?' \u25c4':isFut?' \u00b7':' \u2713')+'</span>';",
-    "    h+='<span class=\"cal-month-tot\">$'+mTot.toFixed(0)+'</span></div>';",
-    "    if(mBills.length===0){h+='<div class=\"cal-empty\">No bills due</div>';}",
-    "    else{mBills.sort(function(a,b){",
-    "      var da=parseInt((a.dueLabel||'').replace(/[^0-9]/g,''))||99;",
-    "      var db=parseInt((b.dueLabel||'').replace(/[^0-9]/g,''))||99;",
-    "      return da-db;});",
-    "    mBills.forEach(function(b){",
-    "      var a=b.months[m];",
-    "      var amtStr=fmtAmt(b,a);",
-    "      var isPaid=a!==null&&a!==undefined;",
-    "      var isPend=!isPaid&&!isFut;",
-    "      var amtCls=isPaid?'cal-paid':isPend?'cal-pend':'cal-tbd';",
-    "      var amtDisp=amtStr||(isPend?'PENDING':'');",
-    "      var isAnn=b.btype!=='regular';",
-    "      var tb=isAnn?'<span class=\"by\">A</span>':'';",
-    "      h+='<div class=\"cal-item\"><div><div class=\"cal-item-name\">'+b.short+tb+'</div>';",
-    "      if(b.card)h+='<div class=\"cal-item-day\">'+b.card+'</div>';",
-    "      h+='</div><div class=\"cal-item-amt '+amtCls+'\">'+amtDisp+'</div></div>';});}",
-    "    h+='</div>';}",
-    "  h+='</div>';",
-    "  document.getElementById('calendar-view').innerHTML=h;",
-    "  document.getElementById('calendar-view').style.display='block';",
-    "  document.getElementById('matrix-view').style.display='none';}",
-    "function setView(v){",
-    "  VIEW=v;",
-    "  document.getElementById('vbtn-cal').className='vbtn'+(v==='calendar'?' active':'');",
-    "  document.getElementById('vbtn-mat').className='vbtn'+(v==='matrix'?' active':'');",
-    "  go();}",
-    "function go(){if(VIEW==='calendar')renderCalendar();else renderMatrix();}",
-    "go();"
-  ].join("\n");
-
-  // Build page
-  var p = [];
-  p.push("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>Annual Bill Report " + year + "</title>");
-  p.push("<link href=\"https://fonts.bunny.net/css?family=inter:400,500,600,700\" rel=\"stylesheet\">");
-  p.push("<style>" + css + "</style></head><body>");
-
-  // Top bar with back button
-  p.push("<div class=\"top-bar\">");
-  p.push("<a href=\"javascript:window.close()\" class=\"back-btn\">&#8592; Back to App</a>");
-  p.push("<span class=\"top-title\">Annual Bill Report &middot; " + year + "</span>");
-  p.push("<button class=\"bp\" onclick=\"window.print()\" style=\"font-size:11px;padding:7px 14px;border-radius:6px;border:none;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;\">&#128424; Print</button>");
-  p.push("</div>");
-
-  // Cover
-  p.push("<div class=\"cover\">");
-  p.push("<div class=\"cover-label\">Annual Bill Report</div>");
-  p.push("<div class=\"cover-title\">Command Center &middot; " + year + "</div>");
-  p.push("<div class=\"cover-sub\">Reynald Laurent &middot; " + dateStr + "</div>");
-  p.push("<div class=\"cover-stats\">");
-  p.push("<div><div class=\"cs-label\">Total Paid YTD</div><div class=\"cs-val\">$" + ytd.toFixed(0) + "</div><div class=\"cs-sub\">Jan\u2013" + MN[currentMonth-1] + "</div></div>");
-  p.push("<div><div class=\"cs-label\">Pending This Month</div><div class=\"cs-val\" style=\"color:#fca5a5;\">" + pend + "</div><div class=\"cs-sub\">" + MN[currentMonth-1] + " bills without amount</div></div>");
-  p.push("<div><div class=\"cs-label\">Properties</div><div class=\"cs-val\">" + props.length + "</div><div class=\"cs-sub\">US &amp; Costa Rica</div></div>");
-  p.push("<div><div class=\"cs-label\">Exchange Rate</div><div class=\"cs-val\" style=\"font-size:16px;margin-top:6px;\">$1 = &#8353;" + Math.round(usdCRC).toLocaleString() + "</div><div class=\"cs-sub\">CRC conversions</div></div>");
-  p.push("</div></div>");
-
-  // View toggle
-  p.push("<div class=\"view-bar\">");
-  p.push("<span class=\"vb-label\">View:</span>");
-  p.push("<button id=\"vbtn-cal\" class=\"vbtn active\" onclick=\"setView('calendar')\">&#128197; Calendar</button>");
-  p.push("<button id=\"vbtn-mat\" class=\"vbtn\" onclick=\"setView('matrix')\">&#9783; Matrix</button>");
-  p.push("</div>");
-
-  // Filters
-  p.push("<div class=\"filters\">");
-  p.push("<div class=\"fg\"><span class=\"fl\">Property</span><select id=\"fp\" class=\"fs\" onchange=\"go()\"><option value=\"\">All</option>" + propOpts + "</select></div>");
-  p.push("<div class=\"fg\"><span class=\"fl\">Search</span><input id=\"fi\" class=\"fs\" type=\"text\" placeholder=\"e.g. Xfinity...\" oninput=\"go()\" style=\"min-width:130px;\"></div>");
-  p.push("<div class=\"fg\"><span class=\"fl\">Type</span><select id=\"ft\" class=\"fs\" onchange=\"go()\"><option value=\"\">All</option><option value=\"regular\">Regular</option><option value=\"yearly\">Annual</option></select></div>");
-  p.push("<button class=\"fbtn\" onclick=\"document.getElementById('fp').value='';document.getElementById('fi').value='';document.getElementById('ft').value='';go();\">&#10005; Clear</button>");
-  p.push("<div class=\"rate\">$1=&#8353;" + Math.round(usdCRC).toLocaleString() + " CRC</div>");
-  p.push("</div>");
-
-  // Content areas
-  p.push("<div class=\"body\">");
-  p.push("<div class=\"stit\" id=\"view-title\">Calendar View &mdash; " + year + "</div>");
-
-  // Calendar view (default)
-  p.push("<div id=\"calendar-view\"></div>");
-
-  // Matrix view (hidden by default)
-  p.push("<div id=\"matrix-view\" style=\"display:none;\">");
-  p.push("<div class=\"tw\"><table><thead><tr><th>Bill</th>" + thM + "<th class=\"th\">Full Year</th></tr></thead>");
-  p.push("<tbody id=\"tb\"></tbody>");
-  p.push("<tfoot><tr class=\"tr\"><td>TOTAL</td>" + tfM + "<td class=\"tc-tot\">$" + grand.toFixed(0) + "</td></tr></tfoot>");
-  p.push("</table></div></div>");
-  p.push("</div>");
-
-  // Actions
-  p.push("<div class=\"act\">");
-  p.push("<button class=\"bp\" onclick=\"window.print()\">&#128424; Print / Save PDF</button>");
-  p.push("<button class=\"bc2\" onclick=\"window.close()\">&#8592; Back to App</button>");
-  p.push("</div>");
-  p.push("<div class=\"foot\">COMMAND CENTER &middot; REYNALD LAURENT &middot; " + year + "</div>");
-
-  // Client script
-  p.push("<scr" + "ipt>" + clientJs + "</scr" + "ipt>");
-  p.push("</body></html>");
-
-  var html = p.join("");
   var win = window.open("", "_blank");
-  if (win) { win.document.write(html); win.document.close(); }
-  else alert("Please allow popups to view the report.");
+  if(!win){ alert("Please allow popups to view the report."); return; }
+
+  // Build the full dataset once (all 12 months), the client page filters it live.
+  var all = [];
+  for (var m=1; m<=12; m++){
+    monthBillStats(m).bills.forEach(function(b){
+      all.push({
+        month:m, name:b.short||b.key, property:b.property||"",
+        amount:(b.amount==null?null:b.amount), currency:b.currency||"USD",
+        usd: usdOf(b), paid: paidOf(b,m),
+        type: (b.btype==='regular'?'Monthly':(b.btype==='custom'?((b.freq||'monthly')==='monthly'?'Monthly':'Non-Regular'):'Non-Regular'))
+      });
+    });
+  }
+
+  var propOpts = '<option value="">All properties</option>' + propList.map(function(p){return '<option value="'+p+'">'+p+'</option>';}).join("");
+  var monOpts = MN_FULL.map(function(mn,i){return '<option value="'+(i+1)+'">'+mn+'</option>';}).join("");
+
+  var css = "*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;}"
+    + "body{background:#eef2f7;color:#0f2044;padding:0;}"
+    + ".hd{background:#0f2044;color:#fff;padding:20px 28px;}"
+    + ".hd h1{font-size:20px;font-weight:700;}.hd p{font-size:12px;color:#9fb3d1;margin-top:3px;}"
+    + ".bar{background:#fff;border-bottom:1px solid #d6dee8;padding:16px 28px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;position:sticky;top:0;z-index:5;}"
+    + ".fg{display:flex;flex-direction:column;gap:4px;}"
+    + ".fg label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b;}"
+    + ".fg select{padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;background:#fff;}"
+    + ".qbtns{display:flex;gap:6px;}"
+    + ".qbtns button{padding:8px 12px;border:1px solid #2563eb;background:#eff6ff;color:#2563eb;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;}"
+    + ".qbtns button:hover{background:#2563eb;color:#fff;}"
+    + ".sum{display:flex;gap:22px;flex-wrap:wrap;padding:16px 28px;background:#f8fafc;border-bottom:1px solid #e2e8f0;}"
+    + ".sum .box{}.sum .lbl{font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b;}.sum .val{font-size:22px;font-weight:700;color:#0f2044;}"
+    + ".wrap{padding:16px 28px 60px;}"
+    + "table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);}"
+    + "th{background:#0f2044;color:#cbd9ee;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 12px;cursor:pointer;}"
+    + "th.r,td.r{text-align:right;}"
+    + "td{padding:9px 12px;font-size:13px;border-top:1px solid #eef2f7;}"
+    + "tr:hover td{background:#f8fafc;}"
+    + ".pill{font-size:9px;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:20px;}"
+    + ".paid{background:#dcfce7;color:#166534;}.pend{background:#fee2e2;color:#991b1b;}"
+    + ".mono{font-variant-numeric:tabular-nums;}"
+    + ".actions{padding:14px 28px;background:#fff;border-top:1px solid #e2e8f0;}"
+    + ".actions button{padding:9px 18px;border-radius:7px;border:none;font-size:13px;font-weight:600;cursor:pointer;margin-right:8px;}"
+    + ".pbtn{background:#0f2044;color:#fff;}.cbtn{background:#eef2f7;color:#0f2044;}"
+    + "@media print{.bar,.actions,.qbtns{display:none;}body{background:#fff;}}";
+
+  var html = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Bill Report "+year+"</title><style>"+css+"</style></head><body>"
+    + "<div class='hd'><h1>Bill Tracker Report</h1><p>Reynald Laurent &middot; "+dateStr+" &middot; Range search</p></div>"
+    + "<div class='bar'>"
+    + "<div class='fg'><label>From</label><select id='fm'>"+monOpts+"</select></div>"
+    + "<div class='fg'><label>To</label><select id='tm'>"+monOpts+"</select></div>"
+    + "<div class='fg'><label>Property</label><select id='fp'>"+propOpts+"</select></div>"
+    + "<div class='fg'><label>Status</label><select id='fs'><option value=''>All</option><option value='paid'>Paid</option><option value='pending'>Pending</option></select></div>"
+    + "<div class='fg'><label>Search item</label><select id='fi' style='display:none;'></select><input id='fitext' placeholder='name...' style='padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;'></div>"
+    + "<div class='qbtns'><button onclick='qRange(1,12)'>Full year</button><button onclick='qThisMonth()'>This month</button></div>"
+    + "</div>"
+    + "<div class='sum'>"
+    + "<div class='box'><div class='lbl'>Bills shown</div><div class='val' id='s-count'>0</div></div>"
+    + "<div class='box'><div class='lbl'>Total (USD equiv)</div><div class='val' id='s-total'>$0</div></div>"
+    + "<div class='box'><div class='lbl'>Paid</div><div class='val' id='s-paid'>$0</div></div>"
+    + "<div class='box'><div class='lbl'>Pending</div><div class='val' id='s-pend'>$0</div></div>"
+    + "</div>"
+    + "<div class='wrap'><table><thead><tr>"
+    + "<th onclick='sortBy(\"month\")'>Month</th><th onclick='sortBy(\"property\")'>Property</th><th onclick='sortBy(\"name\")'>Item</th><th>Type</th><th>Status</th><th class='r' onclick='sortBy(\"usd\")'>Amount</th>"
+    + "</tr></thead><tbody id='tb'></tbody></table></div>"
+    + "<div class='actions'><button class='pbtn' onclick='window.print()'>Print / Save PDF</button><button class='cbtn' onclick='window.close()'>Close</button></div>"
+    + "<script>"
+    + "var DATA="+JSON.stringify(all)+";"
+    + "var MN="+JSON.stringify(MN_FULL)+";"
+    + "var CM="+currentMonth+";"
+    + "var sortK='month',sortD=1;"
+    + "function qRange(a,b){document.getElementById('fm').value=a;document.getElementById('tm').value=b;render();}"
+    + "function qThisMonth(){document.getElementById('fm').value=CM;document.getElementById('tm').value=CM;render();}"
+    + "function sortBy(k){if(sortK===k)sortD*=-1;else{sortK=k;sortD=1;}render();}"
+    + "function fmtUSD(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}"
+    + "function fmtAmt(r){if(r.amount==null)return '\u2014';return r.currency==='CRC'?('\u20a1'+Math.round(r.amount).toLocaleString()):('$'+parseFloat(r.amount).toFixed(2));}"
+    + "function render(){"
+    + "  var fm=+document.getElementById('fm').value,tm=+document.getElementById('tm').value;"
+    + "  var fp=document.getElementById('fp').value,fs=document.getElementById('fs').value,fi=document.getElementById('fitext').value.toLowerCase().trim();"
+    + "  if(fm>tm){var t=fm;fm=tm;tm=t;}"
+    + "  var rows=DATA.filter(function(r){"
+    + "    if(r.month<fm||r.month>tm)return false;"
+    + "    if(fp&&r.property!==fp)return false;"
+    + "    if(fs==='paid'&&!r.paid)return false;"
+    + "    if(fs==='pending'&&r.paid)return false;"
+    + "    if(fi&&r.name.toLowerCase().indexOf(fi)<0)return false;"
+    + "    return true;});"
+    + "  rows.sort(function(a,b){var x=a[sortK],y=b[sortK];if(typeof x==='string'){return x.localeCompare(y)*sortD;}return (x-y)*sortD;});"
+    + "  var tot=0,paid=0,pend=0;"
+    + "  var h=rows.map(function(r){tot+=r.usd;if(r.paid)paid+=r.usd;else pend+=r.usd;"
+    + "    return '<tr><td>'+MN[r.month-1]+'</td><td>'+r.property+'</td><td>'+r.name+'</td><td>'+r.type+'</td><td><span class=\"pill '+(r.paid?'paid':'pend')+'\">'+(r.paid?'Paid':'Pending')+'</span></td><td class=\"r mono\">'+fmtAmt(r)+'</td></tr>';}).join('');"
+    + "  document.getElementById('tb').innerHTML=h||'<tr><td colspan=6 style=\"text-align:center;color:#94a3b8;padding:30px;\">No bills match these filters.</td></tr>';"
+    + "  document.getElementById('s-count').textContent=rows.length;"
+    + "  document.getElementById('s-total').textContent=fmtUSD(tot);"
+    + "  document.getElementById('s-paid').textContent=fmtUSD(paid);"
+    + "  document.getElementById('s-pend').textContent=fmtUSD(pend);"
+    + "}"
+    + "document.getElementById('fm').value=1;document.getElementById('tm').value=12;"
+    + "['fm','tm','fp','fs'].forEach(function(id){document.getElementById(id).addEventListener('change',render);});"
+    + "document.getElementById('fitext').addEventListener('input',render);"
+    + "render();"
+    + "<\/script></body></html>";
+
+  win.document.write(html);
+  win.document.close();
 };
-
-function getReportCSS(){ return ""; } // CSS now inline in report
-
-function stat(label, val, sub) {
-  return "<div><div class=\"sv\">" + label + "</div><div class=\"sn\">" + val + "</div><div class=\"ss\">" + sub + "</div></div>";
-}
-
-function sw(bg, border) {
-  return "<span class=\"sw\" style=\"background:" + bg + ";border:1px solid " + border + ";\"></span>";
-}
-// ── SEED DATA ─────────────────────────────────────────────────
-const TASK_SEED=[
-  {text:'Pick up Enterprise rental car',cat:'vehicles',tag:'urgent',date:'May 8',done:false,createdAt:1},
-  {text:'Pick up U-Haul',cat:'vehicles',tag:'urgent',date:'May 9',done:false,createdAt:2},
-  {text:'Check status of Mercedes-Benz repair',cat:'vehicles',tag:'pending',date:'',done:false,createdAt:3},
-  {text:'Find out estimated completion date for Mercedes-Benz',cat:'vehicles',tag:'pending',date:'',done:false,createdAt:4},
-  {text:'Follow up with Costa Rica agent — Nissan Qashqai insurance',cat:'vehicles',tag:'pending',date:'',done:false,createdAt:5},
-  {text:'Fix pricing with Dr. Harris',cat:'nila',tag:'urgent',date:'',done:false,createdAt:6},
-  {text:'Send updated pricing to Dr. Harris for confirmation',cat:'nila',tag:'pending',date:'',done:false,createdAt:7},
-  {text:'Add another Nación Nila location / entity',cat:'nila',tag:'pending',date:'',done:false,createdAt:8},
-  {text:'Add Uplon as a payment method',cat:'nila',tag:'pending',date:'',done:false,createdAt:9},
-  {text:'Add Simpli to Jackie',cat:'nila',tag:'pending',date:'',done:false,createdAt:10},
-  {text:'Get appraisal completed — Lithonia property',cat:'property',tag:'pending',date:'',done:false,createdAt:11},
-  {text:'Buy inflatable bed',cat:'florida',tag:'pending',date:'',done:false,createdAt:12},
-  {text:'Buy sheets, pillows, comforter',cat:'florida',tag:'pending',date:'May 11',done:false,createdAt:13},
-  {text:'Buy TV + TV stand',cat:'florida',tag:'pending',date:'',done:false,createdAt:14},
-  {text:'Buy work desk and office chair',cat:'florida',tag:'pending',date:'',done:false,createdAt:15},
-  {text:'Buy pots and pans',cat:'florida',tag:'pending',date:'May 11',done:false,createdAt:16},
-  {text:'Grocery shopping / market run',cat:'florida',tag:'pending',date:'May 11',done:false,createdAt:17},
-  {text:'Get supporting statements for McDonough property purchase (divorce)',cat:'legal',tag:'pending',date:'',done:false,createdAt:18},
-  {text:'Get supporting statements for Costa Rica (divorce)',cat:'legal',tag:'pending',date:'',done:false,createdAt:19},
-  {text:'Prepare cleaner version of expenses during separation',cat:'legal',tag:'pending',date:'',done:false,createdAt:20},
-  {text:'Job interview — evaluate: keep May 11 or move to May 12?',cat:'personal',tag:'urgent',date:'May 11',done:false,createdAt:21},
-];
-
-const LIT_SEED=[
-  {date:'2026-04-19',store:'Mileage',item:'Smyrna to Lithonia',amount:28,category:'Transportation',card:'Truist Debit',location:'Smyrna, GA',addedAt:1},
-  {date:'2026-04-19',store:'Mileage',item:'Lithonia to Smyrna',amount:28,category:'Transportation',card:'Truist Debit',location:'Lithonia, GA',addedAt:2},
-  {date:'2026-04-23',store:'Mileage',item:'Smyrna to Lithonia',amount:28,category:'Transportation',card:'Truist Debit',location:'Smyrna, GA',addedAt:3},
-  {date:'2026-04-23',store:'Mileage',item:'Lithonia to Smyrna',amount:28,category:'Transportation',card:'Truist Debit',location:'Lithonia, GA',addedAt:4},
-  {date:'2026-05-01',store:'Mileage',item:'Atlanta Airport to Lithonia',amount:28,category:'Transportation',card:'Truist Debit',location:'Atlanta, GA',addedAt:5},
-  {date:'2026-05-01',store:'Mileage',item:'Lithonia to Smyrna morning',amount:28,category:'Transportation',card:'Truist Debit',location:'Lithonia, GA',addedAt:6},
-  {date:'2026-05-01',store:'Mileage',item:'Smyrna to Lithonia afternoon',amount:28,category:'Transportation',card:'Truist Debit',location:'Smyrna, GA',addedAt:7},
-  {date:'2026-05-01',store:'Mileage',item:'Lithonia to Smyrna afternoon',amount:28,category:'Transportation',card:'Truist Debit',location:'Lithonia, GA',addedAt:8},
-  {date:'2026-04-01',store:'Gas Station',item:'Gas for Mercedes-Benz trips',amount:69.77,category:'Gas',card:'Truist Debit',location:'GA',addedAt:9},
-  {date:'2026-04-01',store:'Airport Parking',item:'Airport parking',amount:40,category:'Transportation',card:'Truist Debit',location:'Atlanta, GA',addedAt:10},
-  {date:'2026-04-01',store:'DeKalb County',item:'Water bill tenant never paid',amount:837.55,category:'Home Supplies',card:'Truist Debit',location:'Lithonia, GA',addedAt:11},
-  {date:'2026-05-01',store:'Home Depot',item:'Changing locks',amount:65.32,category:'Home Supplies',card:'Truist Debit',location:'Lithonia, GA',addedAt:12},
-  {date:'2026-05-01',store:'HOA',item:'HOA fees May 2026',amount:200,category:'Other',card:'Truist Debit',location:'Lithonia, GA',addedAt:13},
-];
-
-const FL_SEED=[
-  {date:'2026-04-29',store:'Frontier Airlines',item:'Flight ATL to FLL',amount:88.98,category:'Transportation',card:'Truist Debit',location:'Atlanta, GA',addedAt:1},
-  {date:'2026-05-01',store:'Frontier Airlines',item:'Flight FLL to ATL',amount:93.20,category:'Transportation',card:'Truist Debit',location:'Fort Lauderdale, FL',addedAt:2},
-  {date:'2026-04-29',store:'Nu Car Rental',item:'Rental car Apr 29 to May 1',amount:96.28,category:'Transportation',card:'Truist Debit',location:'Fort Lauderdale, FL',addedAt:3},
-  {date:'2026-04-29',store:'La Quinta Sunrise',item:'Hotel stay Sunrise FL',amount:202.32,category:'Hotel/Lodging',card:'Truist Debit',location:'Sunrise, FL',addedAt:4},
-  {date:'2026-04-01',store:'ADT',item:'Home security alarm system',amount:298.31,category:'Home Supplies',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:5},
-  {date:'2026-04-01',store:'Gas Station',item:'Gas for rental car',amount:20.18,category:'Gas',card:'Truist Debit',location:'FL',addedAt:6},
-  {date:'2026-05-01',store:'Uber',item:'Uber to airport',amount:9.94,category:'Transportation',card:'Truist Debit',location:'Fort Lauderdale, FL',addedAt:7},
-  {date:'2026-04-29',store:'Mileage',item:'FLL airport to Pembroke Pines',amount:21,category:'Transportation',card:'Truist Debit',location:'Fort Lauderdale, FL',addedAt:8},
-  {date:'2026-04-29',store:'Mileage',item:'Pembroke Pines to La Quinta',amount:21,category:'Transportation',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:9},
-  {date:'2026-04-29',store:'Mileage',item:'Pembroke Pines to Home Depot Miramar',amount:2.80,category:'Transportation',card:'Truist Debit',location:'Miramar, FL',addedAt:10},
-  {date:'2026-04-30',store:'Mileage',item:'Pembroke Pines to Walmart',amount:0.70,category:'Transportation',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:11},
-  {date:'2026-04-30',store:'Mileage',item:'Pembroke Pines to Home Depot second',amount:2.80,category:'Transportation',card:'Truist Debit',location:'Miramar, FL',addedAt:12},
-  {date:'2026-04-30',store:'Mileage',item:'Pembroke Pines to La Quinta second',amount:21,category:'Transportation',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:13},
-  {date:'2026-04-01',store:'Home Depot',item:'New door locks front',amount:48.12,category:'Home Supplies',card:'Truist Debit',location:'Miramar, FL',addedAt:14},
-  {date:'2026-04-01',store:'Walmart',item:'Garage door locks',amount:32.06,category:'Home Supplies',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:15},
-  {date:'2026-04-01',store:'Silver Lakes HOA',item:'HOA Silver Lakes 2026',amount:62,category:'Other',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:16},
-  {date:'2026-04-01',store:'Tiffany Cove HOA',item:'HOA Tiffany Cove 2026',amount:6,category:'Other',card:'Truist Debit',location:'Pembroke Pines, FL',addedAt:17},
-  {date:'2026-05-09',store:'Quick Trip',item:'Gas',amount:92.28,category:'Gas',card:'Truist Debit',location:'Smyrna, GA',addedAt:18},
-  {date:'2026-05-09',store:'Uhaul',item:'Uhaul rental Smyrna to Pembroke Pines',amount:710.41,category:'Transportation',card:'American Express',location:'Smyrna to Pembroke Pines',addedAt:19},
-];
-
-
 window.generateExpenseSummaryReport=function(){
   var year=new Date().getFullYear();
   var today=new Date();
